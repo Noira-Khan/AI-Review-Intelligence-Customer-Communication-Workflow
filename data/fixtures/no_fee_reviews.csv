@@ -1,0 +1,8 @@
+review_id,review_date,review_text,rating,product_or_scheme,review_source,source_url,public_handle,dataset_note
+NF-01,2026-09-21,"My dad recently opened his account on Groww and imported his MF over there. To continue the existing SIPs, it's asking me to convert them to Direct ones. The way I see it, it'll be considered a withdrawal and will be taxed.",,HDFC Aggressive Hybrid Fund,fixture_derived_from_public_post,,,Synthetic shortened fixture for the no-fee path. Not an additional customer.
+NF-02,2026-09-21,"If you do not need any money keep those fund as it is. Stop those SIP. Start same SIP in groww platform in direct fund.",,Unspecified,fixture_derived_from_public_post,,,Synthetic shortened fixture.
+NF-03,2026-09-22,"Groww required a TPIN to redeem MF. I want to convert back to SoA after the move to Demat folio.",,Unspecified,fixture_derived_from_public_post,,,Synthetic shortened fixture.
+NF-04,2026-09-23,"Converting demat to soa will require a new soa SIP to be set up. Existing demat units will migrate.",,Unspecified,fixture_derived_from_public_post,,,Synthetic shortened fixture.
+NF-05,2026-09-04,"It says i cannot pay before 10 am on the SIP day. Is that a rule?",,Unspecified,fixture_derived_from_public_post,,,Synthetic shortened fixture.
+NF-06,2026-11-09,"I have to wait for 4 days just to get approved to withdraw money from the account. The payment method fails often.",,Groww app,fixture_derived_from_public_post,,,Synthetic shortened fixture. No fee word.
+NF-07,2026-10-02,"One comment wonders whether an exit load applies if units are under a year old.",,Unspecified,fixture_not_a_customer,,,Single exit-load fixture. Must not become a recurring fee.

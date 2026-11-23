@@ -1,0 +1,13 @@
+review_id,review_date,review_text,rating,product_or_scheme,review_source,source_url,public_handle,dataset_note
+SX-E1,2026-10-01,"The expense ratio on the two apps does not match for this direct plan.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-E2,2026-10-02,"Another expense ratio mismatch on the fund page.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-X1,2026-10-03,"I was charged an exit load and I did not expect an exit load.",1,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-X2,2026-10-04,"The exit load screen is unclear when I redeem.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-S1,2026-10-05,"Is this small debit a stamp duty on the purchase?",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-S2,2026-10-06,"The purchase shows stamp duty and I do not know why.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-D1,2026-10-07,"Groww required a TPIN after moving the folio to Demat.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-D2,2026-10-08,"I want the statement of account instead of demat.",3,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-P1,2026-10-09,"I cannot pay the SIP before 10 am.",2,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-P2,2026-10-10,"The payment method fails when I try to withdraw.",1,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-C1,2026-10-11,"The app crashed and the dashboard froze during the SIP.",1,Synthetic,fixture_not_a_customer,,,Synthetic cap test.
+SX-C2,2026-10-12,"The app crashed again and I had to restart it.",1,Synthetic,fixture_not_a_customer,,,Synthetic cap test.

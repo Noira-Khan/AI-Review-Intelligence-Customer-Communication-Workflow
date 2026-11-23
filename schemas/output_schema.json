@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Review intelligence analysis",
+  "type": "object",
+  "required": ["analysis_period", "total_reviews_analyzed", "themes", "top_three_themes", "customer_quotes", "fee_issue"],
+  "properties": {
+    "analysis_period": {
+      "type": "object",
+      "required": ["start_date", "end_date"],
+      "properties": {
+        "start_date": { "type": "string" },
+        "end_date": { "type": "string" }
+      }
+    },
+    "total_reviews_analyzed": { "type": "integer", "minimum": 0 },
+    "themes": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["theme_name", "review_count", "sentiment", "summary", "supporting_review_ids"],
+        "properties": {
+          "theme_name": { "type": "string" },
+          "review_count": { "type": "integer", "minimum": 0 },
+          "sentiment": { "type": "string" },
+          "summary": { "type": "string" },
+          "supporting_review_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "top_three_themes": { "type": "array", "maxItems": 3, "items": { "type": "string" } },
+    "customer_quotes": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["quote", "review_id", "theme"],
+        "properties": {
+          "quote": { "type": "string" },
+          "review_id": { "type": "string" },
+          "theme": { "type": "string" }
+        }
+      }
+    },
+    "fee_issue": {
+      "type": "object",
+      "required": ["identified", "fee_name", "customer_confusion", "review_count", "supporting_review_ids", "confidence"],
+      "properties": {
+        "identified": { "type": "boolean" },
+        "fee_name": { "type": "string" },
+        "customer_confusion": { "type": "string" },
+        "review_count": { "type": "integer", "minimum": 0 },
+        "supporting_review_ids": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,559 @@
+{
+  "name": "HDFC MF feedback — approval and native actions",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hdfc-mf-approval",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wh-approval",
+      "name": "Receive approved package",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        220
+      ],
+      "webhookId": "wh-approval"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst executionId = $execution.id;\nif (!body.validation || !body.draft || !body.notes) {\n  return [{ json: { response: { error: \"POST the package from the pulse workflow: validation, draft, notes, google_doc_id.\" } } }];\n}\nconst token = executionId + \"-\" + Date.now().toString(36);\nconst expires = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();\nconst store = $getWorkflowStaticData(\"global\");\nstore.packages = store.packages || {};\nstore.packages[executionId] = {\n  approval_token: token,\n  execution_id: executionId,\n  expires_at: expires,\n  validation: body.validation,\n  content_hash: body.content_hash || executionId,\n  notes: body.notes,\n  draft: body.draft,\n  google_doc_id: body.google_doc_id || \"REPLACE_GOOGLE_DOC_ID\",\n};\nreturn [{ json: { response: { execution_id: executionId, approval_token: token, expires_at: expires, message: \"Submit the form on the waiting execution.\" }, execution_id: executionId } }];"
+      },
+      "id": "code-store",
+      "name": "Store package for this execution",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-approval",
+      "name": "Return approval challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "limitWaitTime": true,
+        "resumeAmount": 72,
+        "resumeUnit": "hours",
+        "formTitle": "Approve the weekly pulse",
+        "formDescription": "APPROVE creates the document append and the Gmail draft. REJECT writes nothing.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "APPROVE"
+                  },
+                  {
+                    "option": "REJECT"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Approval token",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Execution reference",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        }
+      },
+      "id": "wait-approval-2",
+      "name": "Human approval form",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst form = $input.first().json;\nconst executionId = $execution.id;\nconst store = $getWorkflowStaticData(\"global\");\nconst expected = (store.packages && store.packages[executionId]) || null;\nconst submitted = {\n  decision: form.Decision || form.decision || \"\",\n  approval_token: form[\"Approval token\"] || form.approval_token || \"\",\n  execution_reference: form[\"Execution reference\"] || form.execution_reference || \"\",\n};\nlet decision;\nif (!expected) {\n  decision = { allow_writes: false, reason: \"missing_approval\" };\n} else if (!submitted.decision) {\n  decision = { allow_writes: false, reason: \"missing_approval\" };\n} else if (String(submitted.decision).toUpperCase() !== \"APPROVE\") {\n  decision = { allow_writes: false, reason: \"rejected\" };\n} else if (submitted.approval_token !== expected.approval_token) {\n  decision = { allow_writes: false, reason: \"token_mismatch\" };\n} else if (submitted.execution_reference !== expected.execution_id) {\n  decision = { allow_writes: false, reason: \"execution_mismatch\" };\n} else if (Date.now() > new Date(expected.expires_at).getTime()) {\n  decision = { allow_writes: false, reason: \"expired\" };\n} else if (!expected.validation || expected.validation.ok !== true) {\n  decision = { allow_writes: false, reason: \"validation_failed\" };\n} else {\n  decision = { allow_writes: true, reason: \"approved\" };\n}\nreturn [{ json: { ...decision, expected, submitted, execution_id: executionId } }];\n"
+      },
+      "id": "code-eval-2",
+      "name": "Evaluate approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-approved-2-cond",
+              "leftValue": "={{ $json.allow_writes }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-approved-2",
+      "name": "Approved and valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1460,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json;\nconst store = $getWorkflowStaticData(\"global\");\nstore.log = store.log || [];\nconst entry = {\n  at: new Date().toISOString(),\n  execution_id: item.execution_id || $execution.id,\n  reason: item.reason || \"missing_approval\",\n  external_write: false,\n  docs: null,\n  gmail: null,\n};\nstore.log.push(entry);\nreturn [{ json: { execution_log: entry, stopped: true } }];\n"
+      },
+      "id": "code-stop-2",
+      "name": "Stop without external write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json;\nconst store = $getWorkflowStaticData(\"global\");\nstore.writes = store.writes || {};\nconst hash = item.expected.content_hash;\nconst previous = store.writes[hash] || {};\nconst doDocs = !(previous.docs && previous.docs.status === \"success\");\nconst doGmail = !(previous.gmail && previous.gmail.status === \"success\");\nreturn [{\n  json: {\n    ...item,\n    do_docs: doDocs,\n    do_gmail: doGmail,\n    duplicate: !doDocs && !doGmail,\n    google_doc_id: item.expected.google_doc_id,\n    doc_append_text: \"\\n\\n---\\n\" + JSON.stringify(item.expected.notes, null, 2) + \"\\n\",\n    gmail_subject: item.expected.draft.subject,\n    gmail_body: item.expected.draft.body,\n  },\n}];\n"
+      },
+      "id": "code-plan-2",
+      "name": "Plan external writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-docs-2-cond",
+              "leftValue": "={{ $json.do_docs }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-docs-2",
+      "name": "Document not yet written?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.google_doc_id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $json.doc_append_text }}",
+              "insertSegment": "end"
+            }
+          ]
+        }
+      },
+      "id": "docs-append-2",
+      "name": "Append to Google Doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        0
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "REPLACE_GOOGLE_DOCS_CREDENTIAL",
+          "name": "Google Docs account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json;\nconst store = $getWorkflowStaticData(\"global\");\nconst hash = item.content_hash || (item.expected && item.expected.content_hash);\nstore.writes = store.writes || {};\nstore.writes[hash] = store.writes[hash] || {};\nconst failed = item.error || item.errorMessage;\nstore.writes[hash].docs = failed\n  ? { status: \"failed\", at: new Date().toISOString(), error: String(failed), sent: false }\n  : { status: \"success\", at: new Date().toISOString(), sent: false };\nreturn [{ json: { ...item, docs_status: store.writes[hash].docs, do_gmail: item.do_gmail } }];\n"
+      },
+      "id": "code-docs-2",
+      "name": "Record document result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const item = $input.first().json;\nreturn [{ json: item }];"
+      },
+      "id": "code-skip-docs-2",
+      "name": "Skip document write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2180,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "if-gmail-2-cond",
+              "leftValue": "={{ $json.do_gmail }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-gmail-2",
+      "name": "Draft not yet created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2660,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.gmail_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.gmail_body }}",
+        "options": {}
+      },
+      "id": "gmail-draft-2",
+      "name": "Create Gmail draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2900,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_GMAIL_CREDENTIAL",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json;\nconst store = $getWorkflowStaticData(\"global\");\nconst hash = item.content_hash || (item.expected && item.expected.content_hash);\nstore.writes = store.writes || {};\nstore.writes[hash] = store.writes[hash] || {};\nconst failed = item.error || item.errorMessage;\nconst sent = item.sent === true || (item.json && item.json.sent === true);\nif (sent) {\n  store.writes[hash].gmail = { status: \"blocked\", at: new Date().toISOString(), sent: true, error: \"A send result was refused.\" };\n} else if (failed) {\n  store.writes[hash].gmail = { status: \"failed\", at: new Date().toISOString(), sent: false, error: String(failed) };\n} else {\n  store.writes[hash].gmail = { status: \"success\", at: new Date().toISOString(), sent: false, draft_id: item.id || item.messageId || \"\" };\n}\nstore.log = store.log || [];\nstore.log.push({ at: new Date().toISOString(), hash, docs: store.writes[hash].docs || null, gmail: store.writes[hash].gmail, duplicate: false });\nreturn [{ json: { execution_log: store.log[store.log.length - 1], external_write: store.writes[hash].gmail.status === \"success\" || (store.writes[hash].docs && store.writes[hash].docs.status === \"success\") } }];\n"
+      },
+      "id": "code-gmail-2",
+      "name": "Record draft result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { execution_log: { external_write: false, gmail: { status: 'skipped', sent: false } } } }];"
+      },
+      "id": "code-skip-gmail-2",
+      "name": "Skip draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        180
+      ]
+    }
+  ],
+  "connections": {
+    "Receive approved package": {
+      "main": [
+        [
+          {
+            "node": "Store package for this execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store package for this execution": {
+      "main": [
+        [
+          {
+            "node": "Return approval challenge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return approval challenge": {
+      "main": [
+        [
+          {
+            "node": "Human approval form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human approval form": {
+      "main": [
+        [
+          {
+            "node": "Evaluate approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Evaluate approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate approval": {
+      "main": [
+        [
+          {
+            "node": "Approved and valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved and valid?": {
+      "main": [
+        [
+          {
+            "node": "Plan external writes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop without external write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan external writes": {
+      "main": [
+        [
+          {
+            "node": "Document not yet written?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document not yet written?": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip document write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Google Doc": {
+      "main": [
+        [
+          {
+            "node": "Record document result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ],
+      "error": [
+        [
+          {
+            "node": "Record document result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record document result": {
+      "main": [
+        [
+          {
+            "node": "Draft not yet created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip document write": {
+      "main": [
+        [
+          {
+            "node": "Draft not yet created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft not yet created?": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail draft": {
+      "main": [
+        [
+          {
+            "node": "Record draft result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ],
+      "error": [
+        [
+          {
+            "node": "Record draft result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "import-and-map-credentials"
+  },
+  "tags": []
+}

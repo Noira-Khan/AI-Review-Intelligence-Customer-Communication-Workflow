@@ -1,0 +1,17 @@
+Retrieved 2026-11-23 from https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792659909505.pdf
+Title on the document: SECURITIES AND EXCHANGE BOARD OF INDIA (MUTUAL FUNDS) REGULATIONS, 2026. Amended upto October 10, 2026. The regulations come into force with effect from April 1, 2026.
+This file is an excerpt of the text retrieved that day, not the full PDF.
+
+Definition: "total expense ratio" means the ratio of total of all expenses charged to the investors of the scheme to the total asset under management of the scheme, as may be specified by the Board.
+
+Regulation 66. Fees and expenses of mutual fund schemes. (1) All expenses of mutual fund schemes should be clearly identified and shall be paid from the scheme. The expenses shall be subject to the base expense limits, brokerage limits, transaction cost and statutory levy permissible under these regulations. (2) Any expenditure in excess of the base limits specified in these regulations shall be borne by the asset management company or the trustees or sponsors.
+
+(7) The base expense ratio of the scheme shall be sum of expenses mentioned at sub-regulation (4), sub-regulation (5) and sub-regulation (6) but excluded statutory levy applicable, if any, on the said expenses and transaction cost specified under sub-regulation (10). The base expense ratio shall be subject to the following limits.
+
+(9) A mutual fund scheme may charge expense incurred towards brokerage, for the purpose of execution of trade, over and above the base expense ratio subject to a maximum of 0.06 per cent of trade value in case of cash market transactions and 0.02 per cent of trade value in case of derivatives transactions. Expense charged towards brokerage, over and above the specified limit, shall be part of the base expense ratio limit specified under sub-regulation (7). (10) Transaction cost incurred for the purpose of execution of a trade shall mean regulatory levies and any other expenses charged by the stock exchanges, clearing corporation, and clearing house, as applicable. Such transaction costs shall not form part of the base expense ratio.
+
+Regulation 67. Total Expense Ratio (1) The total of all expenses charged to the investors of the scheme, as mentioned under definition of Total expense ratio, shall be total of expense charged within the base limit specified under sub-regulation 7 of regulation 66, brokerage cost permitted under sub regulation 9 of regulation 66, transaction cost incurred for the purpose of execution of trade as referred under sub-regulation 10 of regulation 66, and statutory levies charged to the investors.
+
+(2) No charges other than the base expense ratio, brokerage cost, transaction cost, statutory levy and exit load including levies as may be specified by the Board, shall be charged to the investors.
+
+Regulation 70(4) Disclosure of total expense ratio: The total expense ratio of mutual fund schemes shall be disclosed to the investors in manner and format specified by the Board from time to time.

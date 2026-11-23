@@ -1,0 +1,13 @@
+Retrieved 2026-11-23 from https://www.amfiindia.com/ter-of-mf-schemes
+Page heading: Total Expense Ratio (TER) of Mutual Fund Schemes
+This file is the disclaimer text retrieved that day. The scheme-level TER table is rendered separately and was not copied into this excerpt. No scheme rate was taken from this page.
+
+Disclaimer:
+1. Base Expense Ratio (BER) as per Regulation 66(7) of SEBI (Mutual Funds) Regulations, 2026.
+2. Brokerage Cost as per Regulation 66(9) of SEBI (Mutual Funds) Regulations, 2026. This represents annualized, cumulative daily average brokerage cost incurred on trades executed during the reference period. The same shall be reset monthly and is intended to provide an indicative measure of brokerage cost.
+3. Transaction cost incurred for the purpose of execution of trade as referred under Regulation 66(10) of SEBI (Mutual Funds) Regulations, 2026. This represents annualized, cumulative daily average transaction cost incurred on trades executed during the reference period. The same shall be reset monthly and is intended to provide an indicative measure of transaction cost.
+4. Statutory levies (including GST): Present GST rate is XX%. This has two parts: GST on the Base TER; and statutory charges such as STT, GST on brokerage and stamp duty incurred for trade execution. This represents annualized, cumulative daily average statutory cost incurred during the reference period. The same shall be reset monthly and is intended to provide an indicative measure of statutory cost.
+5. Percentages mentioned above are annualized.
+6. Base Expense Ratio of direct plan shall have a lower expense ratio excluding distribution expenses, commission, etc., and no commission shall be paid from such plans.
+
+The printed GST token on the retrieved page was "XX%". This excerpt does not replace that token with a rate.

@@ -1,0 +1,8 @@
+review_id,review_date,review_text,rating,product_or_scheme,review_source,source_url,public_handle,dataset_note
+RV-BAD-01,not-a-date,"This fixture row has a malformed date and must be excluded.",3,HDFC Flexi Cap Fund,fixture_not_a_customer,,,Synthetic guard row. Not a customer review.
+RV-BAD-02,2026-10-01,,4,HDFC Mid Cap Fund,fixture_not_a_customer,,,Synthetic guard row with missing text.
+RV-BAD-03,2026-10-02,"Call me at 9876543210 about the folio.",2,HDFC Large Cap Fund,fixture_not_a_customer,,,Synthetic guard row containing a phone number.
+RV-BAD-04,2026-10-02,"This rating is outside the allowed scale and must be excluded.",9,HDFC ELSS Tax Saver,fixture_not_a_customer,,,Synthetic guard row.
+RV-BAD-05,2026-10-03,"Short text",3,HDFC Flexi Cap Fund,fixture_not_a_customer,,,Synthetic guard row that is too short.
+RV-DUP-01,2026-10-04,"The Groww SIP screen said I cannot pay before the cutoff and I do not know if that is a scheme rule.",2,HDFC Flexi Cap Fund,fixture_not_a_customer,,,Synthetic guard row.
+RV-DUP-01,2026-10-04,"The Groww SIP screen said I cannot pay before the cutoff and I do not know if that is a scheme rule.",2,HDFC Flexi Cap Fund,fixture_not_a_customer,,,Exact duplicate of the previous synthetic row.
