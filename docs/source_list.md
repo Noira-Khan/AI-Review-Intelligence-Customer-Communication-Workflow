@@ -15,13 +15,13 @@ Checked on 23 November 2026. Review sources are public posts. Fee sources are th
 ## Review sources
 
 3. Reddit — expense-ratio discrepancy between INDmoney and Groww, 13 September 2026  
-   https://www.reddit.com/r/mutualfunds/comments/1wf3x68/expense_ratio_discrepancy_between_indmoney_vs/
+   https://old.reddit.com/r/mutualfunds/comments/1wf3x68/expense_ratio_discrepancy_between_indmoney_vs/
 
 4. Reddit — different apps showing different returns and expenses, 9 September 2026  
-   https://www.reddit.com/r/mutualfunds/comments/1wbnvj6/different_apps_different_returns/
+   https://old.reddit.com/r/mutualfunds/comments/1wbnvj6/different_apps_different_returns/
 
 5. Reddit — Groww demat folio, TPIN, and SIP after opting out, 22 September 2026  
-   https://www.reddit.com/r/mutualfunds/comments/1wnnwn1/is_there_a_way_to_keep_icici_nasdaq_100_sip_if_i/
+   https://old.reddit.com/r/mutualfunds/comments/1wnnwn1/is_there_a_way_to_keep_icici_nasdaq_100_sip_if_i/
 
 6. HDFC Mutual Fund — Total Expense Ratio statutory disclosure  
    https://www.hdfcfund.com/statutory-disclosure/total-expense-ratio-of-mutual-fund-schemes/reports  
@@ -31,11 +31,11 @@ Checked on 23 November 2026. Review sources are public posts. Fee sources are th
 
 These URLs are the remaining rows in `data/sample_reviews.csv`. They are review sources, not fee authority.
 
-- https://www.reddit.com/r/mutualfunds/comments/1w6sd9y/payment_time_cutoff/
-- https://www.reddit.com/r/MutualfundsIndia/comments/1wm21zn/converting_mf_to_direct/
+- https://old.reddit.com/r/mutualfunds/comments/1w6sd9y/payment_time_cutoff/
+- https://old.reddit.com/r/MutualfundsIndia/comments/1wm21zn/converting_mf_to_direct/
 - https://play.google.com/store/apps/details?id=com.nextbillion.groww&hl=en
-- https://www.reddit.com/r/mutualfunds/comments/1vdfj0i/mfs_comparison_data_is_a_scam/ (outside the default window)
-- https://www.reddit.com/r/mutualfunds/comments/1vm4snz/difference_in_expenses_ratio_on_zerodha_and_groww/ (outside the default window)
-- https://www.reddit.com/r/mutualfunds/comments/1rqqwhx/groww_vs_bank/ (March 2026 exit-load post, outside the default window)
+- https://old.reddit.com/r/mutualfunds/comments/1vdfj0i/mfs_comparison_data_is_a_scam/ (outside the default window)
+- https://old.reddit.com/r/mutualfunds/comments/1vm4snz/difference_in_expenses_ratio_on_zerodha_and_groww/ (outside the default window)
+- https://old.reddit.com/r/mutualfunds/comments/1rqqwhx/groww_vs_bank/ (March 2026 exit-load post, outside the default window)
 
 Direct requests to Reddit on 23 November 2026 returned a login wall. The CSV uses the indexed public wording retrieved that day, with handles kept in `public_handle` for attribution.

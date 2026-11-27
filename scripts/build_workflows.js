@@ -38,7 +38,7 @@ function respond(name, id, x, y) {
   return {
     parameters: {
       respondWith: "json",
-      responseBody: "={{ $json.response }}",
+      responseBody: "={{ Object.assign({}, $json.response, { form_url: $execution.resumeFormUrl }) }}",
       options: { responseCode: 200 },
     },
     id,
@@ -141,23 +141,44 @@ const analysis = api.analyzeReviews(reviews || csv, {
   min_fee_reviews: Number(body.min_fee_reviews || 3),
   min_theme_reviews: 2,
 });
-return [{
-  json: {
-    analysis,
-    llm_base_url: body.llm_base_url || "https://api.groq.com/openai/v1",
-    llm_model: body.llm_model || "SET_LLM_MODEL_ID",
-    google_doc_id: body.google_doc_id || "REPLACE_GOOGLE_DOC_ID",
-    checked_on: body.checked_on || new Date().toISOString().slice(0, 10),
-    response: { analysis },
-  },
-}];
+const carried = {
+  analysis,
+  llm_base_url: body.llm_base_url || "https://api.groq.com/openai/v1",
+  llm_model: body.llm_model || "SET_LLM_MODEL_ID",
+  google_doc_id: body.google_doc_id || "REPLACE_GOOGLE_DOC_ID",
+  checked_on: body.checked_on || new Date().toISOString().slice(0, 10),
+};
+const store = $getWorkflowStaticData("global");
+store.carried = store.carried || {};
+store.carried[$execution.id] = carried;
+return [{ json: { ...carried, response: { analysis } } }];
 `;
 
 const pulseJs = `${coreSource}
 
-const item = $input.first().json;
-const analysis = item.analysis || (item.body && item.body.analysis);
-if (!analysis) {
+function nodeJson(name) {
+  try {
+    return $(name).first().json || {};
+  } catch (error) {
+    return {};
+  }
+}
+const incoming = $input.first().json || {};
+const prior = nodeJson("Review intelligence");
+const store = $getWorkflowStaticData("global");
+const saved = (store.carried && store.carried[$execution.id]) || {};
+const analysis = (incoming.analysis && incoming.analysis.fee_issue)
+  ? incoming.analysis
+  : ((prior.analysis && prior.analysis.fee_issue) ? prior.analysis : saved.analysis);
+const item = {
+  ...saved,
+  ...prior,
+  ...incoming,
+  analysis,
+  checked_on: incoming.checked_on || prior.checked_on || saved.checked_on,
+  google_doc_id: incoming.google_doc_id || prior.google_doc_id || saved.google_doc_id,
+};
+if (!analysis || !analysis.fee_issue) {
   return [{ json: { error: "missing_analysis", response: { error: "Review intelligence did not produce an analysis object." } } }];
 }
 const deterministic = api.buildPulse(analysis);
@@ -190,20 +211,89 @@ if (content) {
 } else {
   llmStatus = "deterministic_fallback";
 }
+store.carried = store.carried || {};
+store.carried[$execution.id] = {
+  analysis,
+  pulse,
+  checked_on: item.checked_on || new Date().toISOString().slice(0, 10),
+  google_doc_id: item.google_doc_id,
+  llm_status: llmStatus,
+};
 return [{ json: { ...item, analysis, pulse, llm_status: llmStatus } }];
 `;
 
 const explainerJs = `${coreSource}
 
-const item = $input.first().json;
+function nodeJson(name) {
+  try {
+    return $(name).first().json || {};
+  } catch (error) {
+    return {};
+  }
+}
 function asText(value) {
-  if (!value) return "";
+  if (!value || value.error) return "";
   if (typeof value === "string") return value;
   if (value.data && typeof value.data === "string") return value.data;
   try { return JSON.stringify(value); } catch (error) { return ""; }
 }
-const extracts = { sebi: asText(item.sebi_body), amfi: asText(item.amfi_body) };
-const explainer = api.buildExplainer(item.analysis, extracts, item.checked_on || new Date().toISOString().slice(0, 10));
+const incoming = $input.first().json || {};
+const carried = nodeJson("Weekly pulse");
+const prior = nodeJson("Review intelligence");
+const sebiItem = nodeJson("Fetch SEBI regulation PDF");
+const store = $getWorkflowStaticData("global");
+const saved = (store.carried && store.carried[$execution.id]) || {};
+let analysis = (incoming.analysis && incoming.analysis.fee_issue)
+  ? incoming.analysis
+  : ((carried.analysis && carried.analysis.fee_issue)
+    ? carried.analysis
+    : ((prior.analysis && prior.analysis.fee_issue) ? prior.analysis : saved.analysis));
+let pulse = incoming.pulse || carried.pulse || saved.pulse;
+if (analysis && analysis.fee_issue && !pulse) pulse = api.buildPulse(analysis);
+const checkedOn = incoming.checked_on || carried.checked_on || saved.checked_on || prior.checked_on || new Date().toISOString().slice(0, 10);
+const item = {
+  analysis,
+  pulse,
+  checked_on: checkedOn,
+  google_doc_id: incoming.google_doc_id || carried.google_doc_id || saved.google_doc_id || prior.google_doc_id,
+  llm_status: incoming.llm_status || carried.llm_status || saved.llm_status,
+};
+if (!item.analysis || !item.analysis.fee_issue || !item.pulse) {
+  return [{ json: { error: "missing_analysis", response: { error: "Review intelligence did not produce an analysis object." } } }];
+}
+const fetchErrors = [];
+if (sebiItem.error) fetchErrors.push("SEBI fetch failed: " + (sebiItem.error.message || "request failed"));
+if (incoming.error) fetchErrors.push("AMFI fetch failed: " + (incoming.error.message || "request failed"));
+const extracts = {
+  sebi: asText(sebiItem.sebi_body || (!sebiItem.error ? sebiItem.data : "")),
+  amfi: asText(incoming.amfi_body || (!incoming.error ? incoming.data : "")),
+};
+const explainer = api.buildExplainer(item.analysis, extracts, checkedOn);
+if (fetchErrors.length) {
+  explainer.verified = false;
+  explainer.bullets = [];
+  explainer.publication_status = "withheld_source_fetch_failed";
+  explainer.source_check = explainer.source_check || {};
+  explainer.source_check.verified = false;
+  explainer.source_check.fetch_errors = fetchErrors;
+  explainer.source_check.gap = fetchErrors.join(" ");
+  explainer.markdown = [
+    "**Fee/Charge:** " + (item.analysis.fee_issue.fee_name || "Not identified"),
+    "",
+    "**Why customers are confused:** " + (item.analysis.fee_issue.customer_confusion || ""),
+    "",
+    "**Standardized explanation:**",
+    "- Fee guidance is not verified. An official page was not retrieved on this run, so the bullets are withheld.",
+    "",
+    "**Official sources:**",
+    "- Source 1: SEBI (Mutual Funds) Regulations, 2026 — https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792659909505.pdf",
+    "- Source 2: AMFI — Total Expense Ratio (TER) of Mutual Fund Schemes — https://www.amfiindia.com/ter-of-mf-schemes",
+    "",
+    "**Last checked:** " + checkedOn,
+    "",
+    "**Publication status:** Not verified. " + fetchErrors.join(" "),
+  ].join("\\n");
+}
 const validation = api.validatePackage(item.analysis, item.pulse, explainer);
 const notes = api.buildNotesEntry(item.analysis, item.pulse, explainer, new Date().toISOString());
 const draft = api.buildGmailDraft(item.analysis, item.pulse, explainer, notes.date);
@@ -357,11 +447,18 @@ const llmParameters = {
 };
 
 function sourceGet(name, id, x, y, url, field) {
-  return httpNode(name, id, x, y, {
+  const node = httpNode(name, id, x, y, {
     method: "GET",
     url,
-    options: { response: { response: { neverError: true, outputPropertyName: field } } },
+    options: {
+      timeout: 20000,
+      response: { response: { neverError: true, responseFormat: "text", outputPropertyName: field } },
+    },
   });
+  node.retryOnFail = true;
+  node.maxTries = 2;
+  node.waitBetweenTries = 3000;
+  return node;
 }
 
 function buildComplete() {
@@ -623,6 +720,157 @@ return [{ json: { response: { execution_id: executionId, approval_token: token, 
   return workflow("HDFC MF feedback — approval and native actions", nodes, connections);
 }
 
+function buildSimple() {
+  const sebiExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "sebi_mf_regulations_2026_excerpt.txt"), "utf8");
+  const amfiExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "amfi_ter_page_excerpt.txt"), "utf8");
+  const simpleJs = `${coreSource}
+
+const SEBI_EXCERPT = ${JSON.stringify(sebiExcerpt)};
+const AMFI_EXCERPT = ${JSON.stringify(amfiExcerpt)};
+const CHECKED_ON = "2026-11-23";
+
+const item = $input.first().json || {};
+const body = item.body && (item.body.csv || item.body.reviews) ? item.body : item;
+const csv = body.csv || "";
+const reviews = Array.isArray(body.reviews) ? body.reviews : null;
+if (!csv && !reviews) {
+  return [{ json: { response: { error: "POST JSON with a csv string or a reviews array." } } }];
+}
+const analysis = api.analyzeReviews(reviews || csv, {
+  window_weeks: Number(body.window_weeks || 12),
+  window_end: body.window_end || "2026-11-23",
+  min_fee_reviews: Number(body.min_fee_reviews || 3),
+  min_theme_reviews: 2,
+});
+const pulse = api.buildPulse(analysis);
+const explainer = api.buildExplainer(analysis, { sebi: SEBI_EXCERPT, amfi: AMFI_EXCERPT }, CHECKED_ON);
+const validation = api.validatePackage(analysis, pulse, explainer);
+const notes = api.buildNotesEntry(analysis, pulse, explainer, new Date().toISOString());
+const draft = api.buildGmailDraft(analysis, pulse, explainer, notes.date);
+const googleDocId = body.google_doc_id || "";
+const pack = {
+  google_doc_id: googleDocId,
+  doc_append_text: "\\n\\n---\\n" + JSON.stringify(notes, null, 2) + "\\n",
+  gmail_subject: draft.subject,
+  gmail_body: draft.body,
+  validation,
+};
+const store = $getWorkflowStaticData("global");
+store.simple = store.simple || {};
+store.simple[$execution.id] = pack;
+const response = {
+  analysis,
+  weekly_product_pulse_markdown: pulse.markdown,
+  fee_explainer_markdown: explainer.markdown,
+  official_sources: explainer.sources,
+  validation,
+  notes,
+  how_to_approve: "Open form_url. Choose APPROVE to append the Google Doc and create a Gmail draft. Choose REJECT to write nothing. The draft is not sent.",
+};
+return [{ json: { ...pack, response } }];
+`;
+  const applyJs = `
+const form = $input.first().json || {};
+const saved = (($getWorkflowStaticData("global").simple || {})[$execution.id]) || null;
+const decision = String(form.Decision || form.decision || "").toUpperCase();
+if (!saved) {
+  return [{ json: { allow_writes: false, reason: "missing_package" } }];
+}
+if (decision !== "APPROVE") {
+  return [{ json: { allow_writes: false, reason: decision ? "rejected" : "missing_approval" } }];
+}
+if (!saved.validation || saved.validation.ok !== true) {
+  return [{ json: { allow_writes: false, reason: "validation_failed", validation: saved.validation } }];
+}
+if (!saved.google_doc_id) {
+  return [{ json: { allow_writes: false, reason: "missing_google_doc_id" } }];
+}
+return [{ json: { allow_writes: true, ...saved } }];
+`;
+  const reloadJs = `
+const saved = (($getWorkflowStaticData("global").simple || {})[$execution.id]) || {};
+return [{ json: { gmail_subject: saved.gmail_subject, gmail_body: saved.gmail_body, google_doc_id: saved.google_doc_id } }];
+`;
+  const nodes = [
+    sticky("Note — simple weekly workflow", "note-simple", -80, -40, "## Import as a new workflow\n\nWebhook path: hdfc-mf-weekly\n\nMap Google Docs and Gmail after import. Both are native n8n nodes, not MCP.\n\nThe fee note uses the SEBI and AMFI text retrieved on 2026-11-23. This workflow does not fetch those pages again.\n\nOpen form_url from the webhook response. APPROVE writes. REJECT writes nothing."),
+    webhook("Receive review CSV", "wh-simple", "hdfc-mf-weekly", 240, 220),
+    code("Build the weekly package", "code-simple", 560, 220, simpleJs),
+    respond("Return package to caller", "respond-simple", 880, 220),
+    {
+      parameters: {
+        resume: "form",
+        limitWaitTime: true,
+        resumeAmount: 24,
+        resumeUnit: "hours",
+        formTitle: "Approve the weekly pulse",
+        formDescription: "APPROVE appends the internal note and creates a Gmail draft. REJECT writes nothing. The draft is not sent.",
+        formFields: {
+          values: [
+            {
+              fieldLabel: "Decision",
+              fieldType: "dropdown",
+              fieldOptions: { values: [{ option: "APPROVE" }, { option: "REJECT" }] },
+              requiredField: true,
+            },
+          ],
+        },
+      },
+      id: "wait-simple",
+      name: "Approve or reject",
+      type: "n8n-nodes-base.wait",
+      typeVersion: 1.1,
+      position: [1160, 220],
+    },
+    code("Apply decision", "code-simple-decision", 1440, 220, applyJs),
+    ifNode("Approved?", "if-simple", 1680, 220, "={{ $json.allow_writes }}"),
+    code("Stop without external write", "code-simple-stop", 1960, 420, "const item = $input.first().json;\nreturn [{ json: { stopped: true, reason: item.reason || 'missing_approval', external_write: false } }];"),
+    {
+      parameters: {
+        operation: "update",
+        documentURL: "={{ $json.google_doc_id }}",
+        actionsUi: { actionFields: [{ action: "insert", text: "={{ $json.doc_append_text }}", insertSegment: "end" }] },
+      },
+      id: "docs-simple",
+      name: "Append to Google Doc",
+      type: "n8n-nodes-base.googleDocs",
+      typeVersion: 2,
+      position: [1960, 80],
+      credentials: { googleDocsOAuth2Api: { id: "REPLACE_GOOGLE_DOCS_CREDENTIAL", name: "Google Docs account" } },
+      onError: "continueRegularOutput",
+    },
+    code("Keep the draft fields", "code-simple-reload", 2240, 80, reloadJs),
+    {
+      parameters: {
+        resource: "draft",
+        operation: "create",
+        subject: "={{ $json.gmail_subject }}",
+        emailType: "text",
+        message: "={{ $json.gmail_body }}",
+        options: {},
+      },
+      id: "gmail-simple",
+      name: "Create Gmail draft",
+      type: "n8n-nodes-base.gmail",
+      typeVersion: 2.1,
+      position: [2520, 80],
+      credentials: { gmailOAuth2: { id: "REPLACE_GMAIL_CREDENTIAL", name: "Gmail account" } },
+      onError: "continueRegularOutput",
+    },
+  ];
+  const connections = {};
+  link(connections, "Receive review CSV", "Build the weekly package");
+  link(connections, "Build the weekly package", "Return package to caller");
+  link(connections, "Return package to caller", "Approve or reject");
+  link(connections, "Approve or reject", "Apply decision", 0);
+  link(connections, "Approve or reject", "Apply decision", 1);
+  link(connections, "Apply decision", "Approved?");
+  link(connections, "Approved?", "Append to Google Doc", 0);
+  link(connections, "Approved?", "Stop without external write", 1);
+  link(connections, "Append to Google Doc", "Keep the draft fields");
+  link(connections, "Keep the draft fields", "Create Gmail draft");
+  return workflow("HDFC MF weekly — simple", nodes, connections);
+}
+
 const outDir = path.join(root, "workflows");
 fs.mkdirSync(outDir, { recursive: true });
 const files = {
@@ -630,6 +878,7 @@ const files = {
   "review_intelligence.json": buildIntelligence(),
   "product_pulse_generation.json": buildPulseWorkflow(),
   "approval_and_mcp_actions.json": buildApproval(),
+  "simple_workflow.json": buildSimple(),
 };
 Object.entries(files).forEach(([name, value]) => {
   fs.writeFileSync(path.join(outDir, name), JSON.stringify(value, null, 2));

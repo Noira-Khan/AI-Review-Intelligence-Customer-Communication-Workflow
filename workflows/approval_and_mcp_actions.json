@@ -36,7 +36,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ $json.response }}",
+        "responseBody": "={{ Object.assign({}, $json.response, { form_url: $execution.resumeFormUrl }) }}",
         "options": {
           "responseCode": 200
         }

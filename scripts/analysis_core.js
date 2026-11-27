@@ -585,6 +585,15 @@ function assessSources(extracts) {
 }
 
 function buildExplainer(analysis, extracts, checkedOn) {
+  if (!analysis || !analysis.fee_issue) {
+    analysis = {
+      fee_issue: {
+        identified: false,
+        fee_name: "",
+        customer_confusion: "The review analysis was missing, so no fee is identified.",
+      },
+    };
+  }
   const sources = [
     {
       title: "SEBI (Mutual Funds) Regulations, 2026, amended up to 10 October 2026",

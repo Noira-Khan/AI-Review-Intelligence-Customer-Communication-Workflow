@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 node_modules/
 __pycache__/
 .pytest_cache/

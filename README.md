@@ -2,7 +2,7 @@
 
 Milestone 5 turns public customer reviews of Groww mutual-fund journeys into an internal weekly product pulse and a fee explanation. The fee is the one the reviews support. A human has to approve the package before a Google Doc is appended or a Gmail draft is created. The email is never sent.
 
-The hosted product remains the Milestone 4 Streamlit assistant, **Groww Fund Facts**. This repository does not build or change that app, and it does not modify the Milestone 4 repository.
+The Milestone 4 assistant, **Groww Fund Facts**, is a separate app. This repository does not modify that codebase. It does include its own Streamlit page, `streamlit_app.py`, which previews the weekly pulse and can hand the CSV to n8n. That page does not append a Google Doc or send email.
 
 ## What the product is
 
@@ -29,8 +29,9 @@ The explainer states the SEBI and AMFI rules for BER and TER. It does not state 
 | Review parsing, themes, quotes, fee rule, pulse, explainer, validation | Implemented in `scripts/analysis_core.js` and inlined into the n8n Code nodes |
 | Sample CSV, pulse, explainer, notes entry, Gmail draft body | Generated locally on 23 November 2026 by `node scripts/run_local.js` |
 | Scenario checks (duplicates, missing text, five-theme cap, no fee, missing sources, approval, retries) | Tested locally by `node scripts/run_tests.js`. This is a simulation of the rules, not an n8n execution |
-| n8n workflow JSON | Written and importable. Not imported or executed on `nextleap1.app.n8n.cloud` |
-| Google Doc append, Gmail draft, MCP tool call | Configured as native n8n nodes behind the approval gate. Not executed. No MCP server was available here |
+| n8n workflow JSON | Imported on `nextleap1.app.n8n.cloud` as **HDFC MF weekly — simple**. A live run on 27 November 2026 analyzed 19 of 26 sample rows, passed validation, and waited for approval |
+| Streamlit pulse page | `streamlit_app.py`. Local package matches the deterministic Node path. It does not write to Google Docs or Gmail |
+| Google Doc append, Gmail draft, MCP tool call | On 27 November 2026, approving the simple workflow appended the note to a Google Doc and created a Gmail draft. The draft was not sent. The write nodes are native Google Docs and Gmail nodes behind the approval form. No MCP server was available, so the calls are not MCP tool calls |
 
 ## Architecture
 
@@ -74,6 +75,8 @@ A diagram with the same gate is in [docs/architecture.md](docs/architecture.md).
 ## Repository layout
 
 ```text
+streamlit_app.py    weekly pulse UI for Streamlit Community Cloud
+app/                Python port of the review-intelligence rules
 workflows/          importable n8n JSON
 data/               public review CSV, fixtures, source excerpts
 outputs/            local pulse, explainer, draft, notes entry, test note
@@ -186,9 +189,26 @@ Column names can vary. `review id`, `date`, `text`, `stars`, `scheme`, and `sour
 
 A `reviews` array of objects is accepted instead of `csv`.
 
-### How Streamlit should call it
+### How Streamlit calls it
 
-The existing Streamlit app should keep doing what Milestone 4 already does. A separate action, not built here, can `POST` the JSON above to the webhook. The response contains the pulse, the explainer, validation, and the approval token. The Streamlit process must not append the Doc or create the draft itself. The person approving opens the waiting n8n execution and submits the form. The form URL is the Wait node's resume URL in that execution (`$execution.resumeUrl` while the Wait node is running). If the webhook response does not include a form URL, open **Executions**, select the returned execution id, and use the form link on **Human approval form**.
+`streamlit_app.py` builds the same deterministic package locally, using `app/analysis.py` (the Python port of `scripts/analysis_core.js`). A sidebar action can `POST` the JSON above to the webhook. The response contains the pulse, the explainer, validation, and the approval token. The Streamlit process does not append the Doc or create the draft. The person approving opens the waiting n8n execution and submits the form. The form URL is the Wait node's resume URL in that execution (`$execution.resumeUrl` while the Wait node is running). If the webhook response does not include a form URL, open **Executions**, select the returned execution id, and use the form link on **Human approval form**.
+
+## Run the Streamlit app
+
+```powershell
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+On [Streamlit Community Cloud](https://share.streamlit.io), create an app from this repository. Set the main file to `streamlit_app.py`. The sample CSV and the saved SEBI and AMFI excerpts are in the repo, so the pulse runs without Node and without an API key.
+
+To hand a run to n8n, add this in the app's Secrets:
+
+```toml
+N8N_WEBHOOK_URL = "https://your-instance.app.n8n.cloud/webhook/hdfc-mf-feedback"
+```
+
+The same URL can be pasted into the sidebar for one session. Do not put the LLM key or Google credentials in the Streamlit app.
 
 Expected response fields: `analysis`, `weekly_product_pulse_markdown`, `fee_explainer_markdown`, `official_sources`, `validation`, `approval.execution_id`, `approval.approval_token`, `approval.expires_at`, `llm_status`.
 
@@ -223,8 +243,8 @@ To exercise the guards, the fixtures are:
 ## Limitations
 
 - Reddit's public pages required a login when fetched directly on 23 November 2026. The review text in `data/sample_reviews.csv` is the wording returned by the indexed public pages that day, with the source URL and handle kept for attribution. Handles are not copied into the pulse quotes. A clause that the index truncated with an ellipsis was left out of the file.
-- The local pulse and explainer did not go through n8n or an LLM. They are the deterministic path the workflow uses when the model is absent or fails the evidence guard.
-- Google Docs, Gmail, and MCP were not executed.
+- The files in `outputs/` are the deterministic local package. The live n8n run of **HDFC MF weekly — simple** on 27 November 2026 used that same path: 19 reviews analyzed, expense ratio identified, validation `ok`, then a human APPROVE. The simple workflow does not call an LLM.
+- That approval appended the note to Google Doc `1OY0nPHh3dYpw1pzXQWbxMRH32Hfvr_1zSNXXOb6mGJ8` and created a Gmail draft with subject `Weekly Product Pulse + Customer Clarification`. The draft was not sent. An earlier execution that received no review rows was rejected. The write nodes are native n8n Google Docs and Gmail nodes, not MCP tool calls.
 - Scheme-level HDFC expense ratios were not verified from the statutory table on 23 November 2026, so none are published.
 - The AMFI page printed the GST rate as `XX%`. No GST rate is stated.
 - Brokerage caps of 0.06 per cent and 0.02 per cent in the explainer are limits from regulation 66(9), not a scheme's published expense ratio.
