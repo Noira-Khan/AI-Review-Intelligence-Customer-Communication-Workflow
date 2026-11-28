@@ -367,7 +367,7 @@ def main() -> None:
     if "webhook_url" not in st.session_state:
         st.session_state["webhook_url"] = "https://nextleap1.app.n8n.cloud/webhook/hdfc-mf-weekly"
     if "google_doc_id" not in st.session_state:
-        st.session_state["google_doc_id"] = "1OY0nPHh3dYpw1pzXQWbxMRH32Hfvr_1zSNXXOb6mGJ8"
+        st.session_state["google_doc_id"] = "1fC_mF0zjgMucNSV9ZI3Yjkc166JHHjNabtkGsc8s-pU"
     if "source_choice" not in st.session_state:
         st.session_state["source_choice"] = "Sample reviews"
 
