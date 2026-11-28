@@ -840,6 +840,12 @@ function buildNotesEntry(analysis, pulse, explainer, executedAt) {
   };
 }
 
+function readableEmail(markdown) {
+  return String(markdown || "")
+    .replace(/\*\*/g, "")
+    .replace(/\s+\([A-Za-z0-9-]{8,}\)/g, "");
+}
+
 function buildGmailDraft(analysis, pulse, explainer, dateLabel) {
   const feeSection = explainer.verified
     ? [
@@ -862,7 +868,7 @@ function buildGmailDraft(analysis, pulse, explainer, dateLabel) {
   const body = [
     "Section 1: Weekly Product Pulse",
     "",
-    pulse.markdown,
+    readableEmail(pulse.markdown),
     "",
     "Section 2: Fee Explanation — Reusable Support Snippet",
     "",

@@ -854,6 +854,11 @@ def build_notes_entry(analysis, pulse, explainer, executed_at):
     }
 
 
+def readable_email(markdown):
+    text = re.sub(r"\*\*", "", markdown or "")
+    return re.sub(r"\s+\([A-Za-z0-9-]{8,}\)", "", text)
+
+
 def build_gmail_draft(analysis, pulse, explainer, date_label):
     if explainer.get("verified"):
         fee_section = [
@@ -880,7 +885,7 @@ def build_gmail_draft(analysis, pulse, explainer, date_label):
         [
             "Section 1: Weekly Product Pulse",
             "",
-            pulse["markdown"],
+            readable_email(pulse["markdown"]),
             "",
             "Section 2: Fee Explanation — Reusable Support Snippet",
             "",
