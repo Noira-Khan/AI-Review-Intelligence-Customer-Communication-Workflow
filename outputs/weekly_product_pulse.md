@@ -1,17 +1,17 @@
 **A. Summary of top themes**
-- Expense-ratio mismatch: 9 reviews. Comments contrast BER with TER, and regular with direct.
-- SIP payment and withdrawals: 3 reviews. A SIP would not pay before morning, and withdrawals can be slow.
-- Demat holdings: 3 reviews. Opting out of demat leaves SIP continuity unclear.
+- Brokerage and charges: 162 reviews. Reviews call brokerage or other trade charges high or hidden.
+- Customer support: 154 reviews. Reviews say support does not answer, or answers too late.
+- Mutual funds and SIPs: 112 reviews. Reviews mention mutual funds or SIPs in the app.
 
 **B. Customer voice**
-1. "Why are Upstox and Groww showing different Returns and Expenses for the same mutual funds with the same plans?" (RV-WBN-01)
-2. "I'm invested in PPFAS - Direct plan via Groww and today's the SIP day. It says i cannot pay before 10 am , anybody facing the same issue or is it a rule and im discovering it now" (RV-W6S-01)
-3. "I know it's been almost one year since Groww moved to Demat folio and I realized this recently when Groww required a TPIN to redeem MF. I want to convert back to SoA." (RV-WNN-01)
+1. "Brokerage charges very high after 2025... why?" (80902ca3-7757-4566-a348-c18b33fd04d6)
+2. "why 0 rating is not their??????? pathetic customer support the rating is for them only please focus on dedicated customer support service" (63c9531e-2a0c-466b-a969-2cacf24260b6)
+3. "why don't mutual funds and total gain update on time these days ? mutual fund central shows different than grow" (5396e7b8-20fb-4bf4-b73e-6921757eb8bf)
 
 **C. Key observation**
-The recurring charge is the expense ratio (9 reviews). BER, TER, and direct versus regular are being read as one number. No scheme rate is stated.
+The recurring charge is brokerage and other trade charges (170 reviews). Reviewers call these high or hidden. A figure is stated only when the pricing-page check verifies it.
 
 **D. Product team action ideas**
-1. Issue: unlabeled BER and TER. Action: name the figure in Fund Facts and link AMFI and the AMC page. Impact: fewer hidden-fee questions.
-2. Issue: unsourced SIP cutoff. Action: publish a time only when a curated source states it. Impact: no invented cutoff.
-3. Issue: demat opt-out is unclear. Action: check curated pages before answering. Impact: gaps stay visible.
+1. Issue: brokerage is read as a hidden fee. Action: show brokerage, DP, and statutory charges before the order. Impact: the bill matches the pricing page.
+2. Issue: support replies too late for a live trade. Action: route charge and withdrawal complaints to a timed queue. Impact: fewer unanswered debits.
+3. Issue: fund and stock journeys share one app. Action: keep mutual-fund charges on the fund screen, separate from equity brokerage. Impact: a SIP question does not inherit a stock fee.

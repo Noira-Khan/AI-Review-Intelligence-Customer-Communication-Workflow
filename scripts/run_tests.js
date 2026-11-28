@@ -19,7 +19,8 @@ function check(name, fn) {
   }
 }
 
-const sampleCsv = read("data/sample_reviews.csv");
+const forumCsv = read("data/fixtures/forum_reviews_2026-11-23.csv");
+const sampleCsv = forumCsv;
 const extracts = {
   sebi: read("data/source_extracts/sebi_mf_regulations_2026_excerpt.txt"),
   amfi: read("data/source_extracts/amfi_ter_page_excerpt.txt"),
@@ -152,6 +153,31 @@ check("document failure stays retryable and does not mark success", () => {
   const plan = core.planWrites(store, "hash-2");
   assert.strictEqual(plan.do_docs, true);
   assert.strictEqual(plan.duplicate, false);
+});
+
+check("Play Store reviews identify brokerage, not the expense ratio", () => {
+  const playCsv = read("data/sample_reviews.csv");
+  const playOptions = { window_weeks: 12, window_end: "2026-11-28", min_fee_reviews: 3, min_theme_reviews: 2 };
+  const analysis = core.analyzeReviews(playCsv, playOptions);
+  assert.ok(analysis.total_reviews_analyzed > 1000);
+  assert.ok(analysis.themes.length <= 5);
+  assert.strictEqual(analysis.customer_quotes.length, 3);
+  assert.ok(/brokerage/i.test(analysis.fee_issue.fee_name));
+  assert.ok(analysis.fee_issue.review_count >= 3);
+  analysis.customer_quotes.forEach((quote) => {
+    assert.ok(playCsv.includes(quote.quote), quote.review_id);
+  });
+  const extracts = {
+    pricing: read("data/source_extracts/groww_pricing_2026-11-28.txt"),
+    help: read("data/source_extracts/groww_stock_charges_help_2026-11-28.txt"),
+  };
+  const pulse = core.buildPulse(analysis);
+  const explainer = core.buildExplainer(analysis, extracts, "2026-11-28");
+  const validation = core.validatePackage(analysis, pulse, explainer);
+  assert.ok(pulse.word_count <= 250, String(pulse.word_count));
+  assert.strictEqual(explainer.bullets.length, 6);
+  assert.strictEqual(explainer.verified, true);
+  assert.strictEqual(validation.ok, true);
 });
 
 check("importable workflow keeps writes behind the approval branch", () => {

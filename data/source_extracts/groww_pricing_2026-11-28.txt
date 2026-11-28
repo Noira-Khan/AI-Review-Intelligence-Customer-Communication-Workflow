@@ -1,0 +1,39 @@
+Retrieved 2026-11-28 from https://groww.in/pricing
+This excerpt keeps the charge lines used by the explainer. It is not the full page.
+
+Account Opening
+₹0
+trading & demat opening
+
+Account Maintenance Charges
+₹0
+maintenance charges
+
+Equity Brokerage
+₹20
+0.1% per executed order
+whichever is lower, minimum ₹5
+
+Zero Fixed Charges
+Zero Hidden Charges
+
+Regulatory & Statutory Charges
+STT (Securities Transaction Tax): Intraday 0.025% SELL. Delivery 0.1% BUY SELL.
+Stamp Duty: Intraday 0.003% BUY. Delivery 0.015% BUY.
+Exchange Transaction charge: NSE 0.00307% and BSE 0.00375% BUY SELL, for the equity rows shown.
+SEBI Turnover charge: 0.0001% BUY SELL.
+DP charges (per sell transaction): Depository ₹3.5 (male) and ₹3.25 (female). Groww ₹16.5 (₹0 for < 100 debit value). SELL.
+Investor Protection Fund Trust charge: NSE 0.0001% BUY SELL.
+
+Auto Square-off charges for open intraday positions by system: ₹50 per position.
+
+Delayed payment charges (DPC): 0.05% per day (inclusive of GST), simple interest, compounded monthly.
+
+18% GST
+On Brokerage, DP charges, Exchange Transaction charges, IPFT, SEBI Turnover charges, Delayed payment charges, DDPI charges, KYC modification request charges, API charges and Auto Square-Off charges.
+
+MTF charges
+Brokerage - 0.1% per order of the order value | Interest charges - 14.95% per annum on the funded amount.
+
+Mutual Funds
+Invest in direct mutual funds at zero charges via lump sum investments or SIPs.

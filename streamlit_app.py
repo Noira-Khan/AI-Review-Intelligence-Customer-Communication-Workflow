@@ -295,7 +295,7 @@ def main() -> None:
         if st.session_state["source_choice"] == "Fixture":
             st.selectbox("Fixture", list(FIXTURES), key="fixture_choice")
         window_weeks = st.slider("Window length (weeks)", min_value=8, max_value=12, value=12)
-        window_end = st.date_input("Window ends", value=date(2026, 11, 23))
+        window_end = st.date_input("Window ends", value=date(2026, 11, 28))
         use_extracts = st.toggle("Check saved SEBI and AMFI excerpts", value=True)
         build = st.button("Build the weekly package", type="primary", use_container_width=True)
         st.divider()

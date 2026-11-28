@@ -59,14 +59,43 @@ const THEME_RULES = [
     summary: "Customers ask whether a small amount deducted from a purchase is stamp duty.",
   },
   {
+    id: "brokerage_charges",
+    name: "Brokerage and other trade charges",
+    pattern: /brokerage|broker charge|hidden charge|service charge|dp charge|\bmtf\b|delayed payment|gst charge|commission|charges are|too much charge|high charge|block charge/i,
+    quote_hint: /brokerage|hidden charge|high charge/i,
+    summary:
+      "Play Store reviews call Groww brokerage, intraday charges, or other trade charges high, and some say the full charge is not shown before the order.",
+  },
+  {
+    id: "customer_support",
+    name: "Customer support does not answer in time",
+    pattern: /customer care|customer support|customer service|helpline|no response/i,
+    quote_hint: /customer care|customer support|customer service/i,
+    summary: "Reviews say support is slow, absent, or too late to help while a trade or a withdrawal is stuck.",
+  },
+  {
     id: "app_stability",
     name: "App crashes during investing",
-    pattern: /\bcrashed\b|\bcrash\b|\bfroze\b/i,
-    summary: "Customers report the app crashing or freezing while they invest.",
+    pattern: /\bcrashed\b|\bcrash\b|\bfroze\b|\bglitch\b|not working|\bbug\b/i,
+    summary: "Customers report the app crashing, glitching, or stopping while they invest or trade.",
+  },
+  {
+    id: "mutual_funds",
+    name: "Mutual funds and SIPs in the Groww app",
+    pattern: /mutual fund|\bsip\b/i,
+    quote_hint: /mutual fund|\bSIP\b/i,
+    summary: "Reviews talk about mutual funds or SIPs in the same app they use for stocks.",
   },
 ];
 
 const FEE_FAMILIES = [
+  {
+    id: "brokerage",
+    fee_name: "Brokerage and other trade charges",
+    pattern: /brokerage|broker charge|hidden charge|service charge|dp charge|\bmtf\b|delayed payment|gst charge|commission|charges are|too much charge|high charge|block charge/i,
+    confusion:
+      "Reviewers treat Groww's brokerage, intraday charge, DP charge, or another trade debit as a high or hidden fee. The pricing page separates the brokerage line from statutory charges and from DP charges, which is the distinction these reviews blur.",
+  },
   {
     id: "expense_ratio",
     fee_name: "Expense ratio (base expense ratio and total expense ratio)",
@@ -389,7 +418,9 @@ function analyzeReviews(input, options = {}) {
       const score = (review) => {
         const preferred = hint && hint.quote_hint && hint.quote_hint.test(review.review_text) ? 1 : 0;
         const question = review.review_text.includes("?") ? 1 : 0;
-        return preferred * 4 + question * 2 - review.review_text.length / 1000;
+        const length = review.review_text.length;
+        const brief = length >= 40 && length <= 160 ? 6 : length <= 220 ? 2 : -8;
+        return preferred * 4 + question * 2 + brief - length / 1000;
       };
       return score(b) - score(a);
     });
@@ -452,20 +483,26 @@ function buildPulse(analysis) {
     expense_ratio: "Comments contrast BER with TER, and regular with direct.",
     direct_regular: "Customers ask if a regular-to-direct move is a taxed withdrawal.",
     demat_soa: "Opting out of demat leaves SIP continuity unclear.",
-    payments_withdrawals: "A SIP would not pay before morning, and withdrawals can be slow.",
+    payments_withdrawals: "Reviews say withdrawals are slow or the balance is not credited.",
     exit_load: "Exit load is mentioned too rarely to treat as recurring.",
     stamp_duty: "Customers ask if a small purchase debit is stamp duty.",
-    app_stability: "Customers report crashes or freezes.",
+    app_stability: "Customers report crashes, glitches, or an app that stops working.",
+    brokerage_charges: "Reviews call brokerage or other trade charges high or hidden.",
+    customer_support: "Reviews say support does not answer, or answers too late.",
+    mutual_funds: "Reviews mention mutual funds or SIPs in the app.",
     other: "Smaller themes were merged to stay within five.",
   };
   const pulseName = {
     expense_ratio: "Expense-ratio mismatch",
     direct_regular: "Regular-to-direct conversion",
     demat_soa: "Demat holdings",
-    payments_withdrawals: "SIP payment and withdrawals",
+    payments_withdrawals: "Withdrawals",
     exit_load: "Exit load",
     stamp_duty: "Stamp duty",
     app_stability: "App crashes",
+    brokerage_charges: "Brokerage and charges",
+    customer_support: "Customer support",
+    mutual_funds: "Mutual funds and SIPs",
     other: "Other",
   };
   const themes = analysis.themes.slice(0, 3);
@@ -479,7 +516,11 @@ function buildPulse(analysis) {
   });
   lines.push("", "**C. Key observation**");
   if (analysis.fee_issue.identified) {
-    if (/expense ratio/i.test(analysis.fee_issue.fee_name)) {
+    if (/brokerage/i.test(analysis.fee_issue.fee_name)) {
+      lines.push(
+        `The recurring charge is brokerage and other trade charges (${analysis.fee_issue.review_count} reviews). Reviewers call these high or hidden. A figure is stated only when the pricing-page check verifies it.`
+      );
+    } else if (/expense ratio/i.test(analysis.fee_issue.fee_name)) {
       lines.push(
         `The recurring charge is the expense ratio (${analysis.fee_issue.review_count} reviews). BER, TER, and direct versus regular are being read as one number. No scheme rate is stated.`
       );
@@ -501,6 +542,9 @@ function buildPulse(analysis) {
     exit_load: "Issue: exit load is not recurring here. Action: keep scheme-specific cited answers. Impact: no campaign from one comment.",
     stamp_duty: "Issue: stamp duty is asked about. Action: cite a rate only from a page checked this run. Impact: no guessed debit.",
     app_stability: "Issue: crashes are reported. Action: reproduce them from the cited reviews first. Impact: the fix matches a real failure.",
+    brokerage_charges: "Issue: brokerage is read as a hidden fee. Action: show brokerage, DP, and statutory charges before the order. Impact: the bill matches the pricing page.",
+    customer_support: "Issue: support replies too late for a live trade. Action: route charge and withdrawal complaints to a timed queue. Impact: fewer unanswered debits.",
+    mutual_funds: "Issue: fund and stock journeys share one app. Action: keep mutual-fund charges on the fund screen, separate from equity brokerage. Impact: a SIP question does not inherit a stock fee.",
   };
   actions.forEach((action, index) => {
     const theme = analysis.themes.find((item) => item.theme_name === action.theme);
@@ -543,6 +587,27 @@ function buildActions(analysis) {
       action: "Keep exit-load answers scheme-specific and cited. Do not open a new fee-explainer from a single comment.",
       expected_impact: "Exit load stays a sourced fact answer rather than an assumed support crisis.",
     },
+    brokerage_charges: {
+      issue: "Play reviews describe brokerage and other trade charges as high or hidden.",
+      action:
+        "Show the pricing-page split before an order: brokerage, DP charges on a sell, and statutory charges. Do not describe equity brokerage as a mutual-fund expense ratio.",
+      expected_impact: "Support can name which line on the pricing page a reviewer is reacting to.",
+    },
+    customer_support: {
+      issue: "Reviews say customer support does not answer in time.",
+      action: "Treat charge and withdrawal complaints as a queue with a response time, using the review ids in this theme.",
+      expected_impact: "A stuck debit is not left as an unanswered one-star review.",
+    },
+    mutual_funds: {
+      issue: "Mutual fund and SIP comments sit in the same app reviews as stock trading.",
+      action: "Keep fund charges on the mutual-fund screen. The pricing page says direct mutual funds are at zero charges, which is not the equity brokerage line.",
+      expected_impact: "A fund question is not answered with an equity brokerage figure.",
+    },
+    app_stability: {
+      issue: "Reviews report crashes, glitches, and an app that stops working.",
+      action: "Reproduce the failure from the cited reviews before changing a screen.",
+      expected_impact: "The fix matches a reported failure.",
+    },
   };
   const actions = [];
   analysis.themes.slice(0, 3).forEach((theme) => {
@@ -561,6 +626,41 @@ function buildActions(analysis) {
   }
   return actions.slice(0, 3);
 }
+
+const BROKERAGE_BULLETS = [
+  "Groww's pricing page, checked on 2026-11-28, lists trading and demat account opening as ₹0 and account maintenance charges as ₹0.",
+  "Equity brokerage on that page is ₹20 or 0.1% per executed order, whichever is lower, with a minimum of ₹5.",
+  "The page titles the schedule \"Zero Hidden Charges\" and then lists separate regulatory and statutory charges: STT, stamp duty, exchange transaction charges, the SEBI turnover charge, and the Investor Protection Fund Trust charge. Those lines are not the brokerage line.",
+  "DP charges per sell transaction on that page are a depository charge of ₹3.5 (male) or ₹3.25 (female), plus Groww ₹16.5. Groww's portion is ₹0 when the debit value is under 100.",
+  "GST on that page is 18% and applies to brokerage, DP charges, exchange transaction charges, IPFT, SEBI turnover charges, delayed payment charges, and the other items named in that GST line.",
+  "The same page says direct mutual funds can be invested in at zero charges. Equity delivery and intraday still use the brokerage line above. Delayed payment charges are 0.05% per day, inclusive of GST. Auto square-off of an open intraday position is ₹50 per position. MTF brokerage is 0.1% per order, with interest of 14.95% per annum on the funded amount.",
+];
+
+const BROKERAGE_SOURCES = [
+  {
+    title: "Groww — Pricing",
+    url: "https://groww.in/pricing",
+    role: "authoritative_fee_source",
+  },
+  {
+    title: "Groww Help — How much does Groww charge for stocks?",
+    url: "https://groww.in/help/stocks,-f&o,-ipo-&-mtf/sx-demat-account/how-much-does-groww-charge-for-stocks-1",
+    role: "authoritative_fee_source",
+  },
+];
+
+const TER_SOURCES = [
+  {
+    title: "SEBI (Mutual Funds) Regulations, 2026, amended up to 10 October 2026",
+    url: "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792659909505.pdf",
+    role: "authoritative_fee_source",
+  },
+  {
+    title: "AMFI — Total Expense Ratio (TER) of Mutual Fund Schemes",
+    url: "https://www.amfiindia.com/ter-of-mf-schemes",
+    role: "authoritative_fee_source",
+  },
+];
 
 const EXPLAINER_BULLETS = [
   "The SEBI (Mutual Funds) Regulations, 2026 define total expense ratio as the ratio of the total of all expenses charged to the investors of a scheme to the total assets under management of that scheme, as specified by the Board.",
@@ -584,6 +684,36 @@ function assessSources(extracts) {
   };
 }
 
+function feeCopy(feeName, extracts) {
+  if (/brokerage/i.test(feeName || "")) {
+    const pricing = (extracts && extracts.pricing) || "";
+    const help = (extracts && extracts.help) || "";
+    const pricingOk = /equity brokerage/i.test(pricing) && /0\.1%/.test(pricing) && /zero hidden charges/i.test(pricing) && /dp charges/i.test(pricing) && /18%/.test(pricing);
+    const helpOk = /0\.1%/.test(help) && /dp charge/i.test(help);
+    const verified = pricingOk && helpOk;
+    return {
+      verified,
+      bullets: verified ? BROKERAGE_BULLETS : [],
+      sources: BROKERAGE_SOURCES,
+      gap: verified ? "" : "Groww pricing text did not contain the brokerage, DP, and GST phrases, so the explainer is not verified.",
+      status: verified
+        ? "**Publication status:** Verified against Groww's pricing page for the brokerage schedule above. This is not a mutual-fund expense ratio."
+        : "",
+    };
+  }
+  const sourceCheck = assessSources(extracts || {});
+  const verified = sourceCheck.verified && /expense ratio/i.test(feeName || "");
+  return {
+    verified,
+    bullets: verified ? EXPLAINER_BULLETS : [],
+    sources: TER_SOURCES,
+    gap: sourceCheck.gap,
+    status: verified
+      ? "**Publication status:** Verified for the general BER/TER rules above. Scheme-specific rates are intentionally omitted."
+      : "",
+  };
+}
+
 function buildExplainer(analysis, extracts, checkedOn) {
   if (!analysis || !analysis.fee_issue) {
     analysis = {
@@ -594,25 +724,13 @@ function buildExplainer(analysis, extracts, checkedOn) {
       },
     };
   }
-  const sources = [
-    {
-      title: "SEBI (Mutual Funds) Regulations, 2026, amended up to 10 October 2026",
-      url: "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792659909505.pdf",
-      role: "authoritative_fee_source",
-    },
-    {
-      title: "AMFI — Total Expense Ratio (TER) of Mutual Fund Schemes",
-      url: "https://www.amfiindia.com/ter-of-mf-schemes",
-      role: "authoritative_fee_source",
-    },
-  ];
   if (!analysis.fee_issue.identified) {
     return {
       fee_name: "",
       identified: false,
       why_customers_are_confused: analysis.fee_issue.customer_confusion,
       bullets: [],
-      sources,
+      sources: [],
       last_checked: checkedOn,
       verified: false,
       publication_status: "withheld_insufficient_review_evidence",
@@ -629,9 +747,10 @@ function buildExplainer(analysis, extracts, checkedOn) {
       ].join("\n"),
     };
   }
-  const sourceCheck = assessSources(extracts || {});
-  const verified = sourceCheck.verified && /expense ratio/i.test(analysis.fee_issue.fee_name);
-  const bullets = verified ? EXPLAINER_BULLETS : [];
+  const chosen = feeCopy(analysis.fee_issue.fee_name, extracts || {});
+  const sources = chosen.sources;
+  const verified = chosen.verified;
+  const bullets = chosen.bullets;
   const markdown = [
     `**Fee/Charge:** ${analysis.fee_issue.fee_name}`,
     "",
@@ -648,9 +767,7 @@ function buildExplainer(analysis, extracts, checkedOn) {
     "",
     `**Last checked:** ${checkedOn}`,
     "",
-    verified
-      ? "**Publication status:** Verified for the general BER/TER rules above. Scheme-specific rates are intentionally omitted."
-      : `**Publication status:** Not verified. ${sourceCheck.gap}`,
+    verified ? chosen.status : `**Publication status:** Not verified. ${chosen.gap}`,
   ].join("\n");
   return {
     fee_name: analysis.fee_issue.fee_name,
@@ -660,8 +777,12 @@ function buildExplainer(analysis, extracts, checkedOn) {
     sources,
     last_checked: checkedOn,
     verified,
-    publication_status: verified ? "verified_general_rules_scheme_rate_omitted" : "withheld_sources_not_confirmed",
-    source_check: sourceCheck,
+    publication_status: verified
+      ? /brokerage/i.test(analysis.fee_issue.fee_name)
+        ? "verified_brokerage_schedule"
+        : "verified_general_rules_scheme_rate_omitted"
+      : "withheld_sources_not_confirmed",
+    source_check: { verified, gap: chosen.gap },
     markdown,
   };
 }

@@ -1,6 +1,8 @@
 # Review data
 
-`sample_reviews.csv` is the public review file for the default run. The window used in the checked-in outputs is 12 weeks ending 2026-11-23, which keeps reviews from 2026-08-31 through 2026-11-23.
+`sample_reviews.csv` is the public review file for the default run. It holds 11,142 Google Play reviews of the Groww app (`com.nextbillion.groww`), English listing, India, fetched on 2026-11-28 and sorted newest. The window is 12 weeks ending 2026-11-28, which keeps reviews from 2026-09-05 through 2026-11-28.
+
+The earlier forum extract, used when the fee was the expense ratio, is `fixtures/forum_reviews_2026-11-23.csv`.
 
 Rows dated earlier stay in the file so the date filter is visible. One row repeats `RV-WF3-01` on purpose. It is the same public post, not a second customer. The workflow drops it as `duplicate_review`.
 

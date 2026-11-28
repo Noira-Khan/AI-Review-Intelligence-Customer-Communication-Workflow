@@ -14,9 +14,9 @@ Milestone 4 is the assistant. Milestone 5 is the feedback loop around it: review
 
 ## Fee discovered from the reviews
 
-The recurring fee confusion in the default 12-week window (31 August 2026 through 23 November 2026) is the **expense ratio**: reviewers see different numbers on Groww, Zerodha Coin, INDmoney, and Upstox and read that gap as a possible extra charge. Comments in the same threads call one figure the base expense ratio (BER) and another the total expense ratio (TER), or a regular plan rather than a direct plan.
+The default file is now public Google Play reviews of the Groww app (`com.nextbillion.groww`), English listing, India, from 5 September 2026 through 27 November 2026. There are 11,142 rows. The recurring fee in that window is **brokerage and other trade charges**: reviewers call brokerage, intraday charges, or other trade debits high or hidden. The pricing page separates brokerage from statutory charges and from DP charges. Direct mutual funds are listed there at zero charges, which is not the equity brokerage line.
 
-That conclusion comes from 9 in-window reviews. It was not chosen in advance.
+That conclusion comes from the Play reviews. It was not chosen in advance. The earlier forum file, where the expense ratio was the fee, is kept at `data/fixtures/forum_reviews_2026-11-23.csv`.
 
 Exit load appears once inside the window (a comment about switching regular units to direct) and once in a March 2026 post that the 12-week filter excludes. Those are not treated as a recurring fee. Stamp duty does not appear in this window.
 

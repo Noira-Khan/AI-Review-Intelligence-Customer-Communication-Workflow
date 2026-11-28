@@ -723,11 +723,15 @@ return [{ json: { response: { execution_id: executionId, approval_token: token, 
 function buildSimple() {
   const sebiExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "sebi_mf_regulations_2026_excerpt.txt"), "utf8");
   const amfiExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "amfi_ter_page_excerpt.txt"), "utf8");
+  const pricingExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "groww_pricing_2026-11-28.txt"), "utf8");
+  const helpExcerpt = fs.readFileSync(path.join(root, "data", "source_extracts", "groww_stock_charges_help_2026-11-28.txt"), "utf8");
   const simpleJs = `${coreSource}
 
 const SEBI_EXCERPT = ${JSON.stringify(sebiExcerpt)};
 const AMFI_EXCERPT = ${JSON.stringify(amfiExcerpt)};
-const CHECKED_ON = "2026-11-23";
+const PRICING_EXCERPT = ${JSON.stringify(pricingExcerpt)};
+const HELP_EXCERPT = ${JSON.stringify(helpExcerpt)};
+const CHECKED_ON = "2026-11-28";
 
 const item = $input.first().json || {};
 const body = item.body && (item.body.csv || item.body.reviews) ? item.body : item;
@@ -738,12 +742,12 @@ if (!csv && !reviews) {
 }
 const analysis = api.analyzeReviews(reviews || csv, {
   window_weeks: Number(body.window_weeks || 12),
-  window_end: body.window_end || "2026-11-23",
+  window_end: body.window_end || "2026-11-28",
   min_fee_reviews: Number(body.min_fee_reviews || 3),
   min_theme_reviews: 2,
 });
 const pulse = api.buildPulse(analysis);
-const explainer = api.buildExplainer(analysis, { sebi: SEBI_EXCERPT, amfi: AMFI_EXCERPT }, CHECKED_ON);
+const explainer = api.buildExplainer(analysis, { sebi: SEBI_EXCERPT, amfi: AMFI_EXCERPT, pricing: PRICING_EXCERPT, help: HELP_EXCERPT }, CHECKED_ON);
 const validation = api.validatePackage(analysis, pulse, explainer);
 const notes = api.buildNotesEntry(analysis, pulse, explainer, new Date().toISOString());
 const draft = api.buildGmailDraft(analysis, pulse, explainer, notes.date);

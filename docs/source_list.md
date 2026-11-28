@@ -4,6 +4,18 @@ Checked on 23 November 2026. Review sources are public posts. Fee sources are th
 
 ## Authoritative fee sources
 
+The default run explains brokerage, because that is the charge the Play reviews repeat.
+
+0. Groww — Pricing, checked 28 November 2026  
+   https://groww.in/pricing  
+   Role: equity brokerage of ₹20 or 0.1% per executed order, whichever is lower, minimum ₹5; DP charges; 18% GST; direct mutual funds at zero charges. Excerpt: `data/source_extracts/groww_pricing_2026-11-28.txt`.
+
+0b. Groww Help — How much does Groww charge for stocks?, checked 28 November 2026  
+   https://groww.in/help/stocks,-f&o,-ipo-&-mtf/sx-demat-account/how-much-does-groww-charge-for-stocks-1  
+   Role: the same brokerage formula and the DP split. Excerpt: `data/source_extracts/groww_stock_charges_help_2026-11-28.txt`.
+
+These remain the sources for an expense-ratio run:
+
 1. SEBI (Mutual Funds) Regulations, 2026, amended up to 10 October 2026  
    https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792659909505.pdf  
    Role: definition of total expense ratio, regulation 66 base expense ratio and brokerage limits, regulation 67, regulation 70(4) disclosure. Excerpt: `data/source_extracts/sebi_mf_regulations_2026_excerpt.txt`.
