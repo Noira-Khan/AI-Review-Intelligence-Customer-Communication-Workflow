@@ -12,15 +12,17 @@ function runSample() {
   const extracts = {
     sebi: read("data/source_extracts/sebi_mf_regulations_2026_excerpt.txt"),
     amfi: read("data/source_extracts/amfi_ter_page_excerpt.txt"),
+    pricing: read("data/source_extracts/groww_pricing_2026-11-28.txt"),
+    help: read("data/source_extracts/groww_stock_charges_help_2026-11-28.txt"),
   };
-  const checkedOn = "2026-11-23";
-  const analysis = core.analyzeReviews(csv, { window_weeks: 12, window_end: "2026-11-23", min_fee_reviews: 3, min_theme_reviews: 2 });
+  const checkedOn = "2026-11-28";
+  const analysis = core.analyzeReviews(csv, { window_weeks: 12, window_end: "2026-11-28", min_fee_reviews: 3, min_theme_reviews: 2 });
   const pulse = core.buildPulse(analysis);
   const explainer = core.buildExplainer(analysis, extracts, checkedOn);
   const validation = core.validatePackage(analysis, pulse, explainer);
-  const executedAt = "2026-11-23T18:30:00.000Z";
+  const executedAt = "2026-11-28T12:00:00.000Z";
   const notes = core.buildNotesEntry(analysis, pulse, explainer, executedAt);
-  const draft = core.buildGmailDraft(analysis, pulse, explainer, "2026-11-23");
+  const draft = core.buildGmailDraft(analysis, pulse, explainer, "2026-11-28");
   const analysisPublic = { ...analysis };
   return { analysis: analysisPublic, pulse, explainer, validation, notes, draft };
 }

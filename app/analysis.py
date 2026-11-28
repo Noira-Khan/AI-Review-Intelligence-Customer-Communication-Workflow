@@ -63,14 +63,41 @@ THEME_RULES = [
         "summary": "Customers ask whether a small amount deducted from a purchase is stamp duty.",
     },
     {
+        "id": "brokerage_charges",
+        "name": "Brokerage and other trade charges",
+        "pattern": re.compile(r"brokerage|broker charge|hidden charge|service charge|dp charge|\bmtf\b|delayed payment|gst charge|commission|charges are|too much charge|high charge|block charge", re.I),
+        "quote_hint": re.compile(r"brokerage|hidden charge|high charge", re.I),
+        "summary": "Play Store reviews call Groww brokerage, intraday charges, or other trade charges high, and some say the full charge is not shown before the order.",
+    },
+    {
+        "id": "customer_support",
+        "name": "Customer support does not answer in time",
+        "pattern": re.compile(r"customer care|customer support|customer service|helpline|no response", re.I),
+        "quote_hint": re.compile(r"customer care|customer support|customer service", re.I),
+        "summary": "Reviews say support is slow, absent, or too late to help while a trade or a withdrawal is stuck.",
+    },
+    {
         "id": "app_stability",
         "name": "App crashes during investing",
-        "pattern": re.compile(r"\bcrashed\b|\bcrash\b|\bfroze\b", re.I),
-        "summary": "Customers report the app crashing or freezing while they invest.",
+        "pattern": re.compile(r"\bcrashed\b|\bcrash\b|\bfroze\b|\bglitch\b|not working|\bbug\b", re.I),
+        "summary": "Customers report the app crashing, glitching, or stopping while they invest or trade.",
+    },
+    {
+        "id": "mutual_funds",
+        "name": "Mutual funds and SIPs in the Groww app",
+        "pattern": re.compile(r"mutual fund|\bsip\b", re.I),
+        "quote_hint": re.compile(r"mutual fund|\bSIP\b", re.I),
+        "summary": "Reviews talk about mutual funds or SIPs in the same app they use for stocks.",
     },
 ]
 
 FEE_FAMILIES = [
+    {
+        "id": "brokerage",
+        "fee_name": "Brokerage and other trade charges",
+        "pattern": re.compile(r"brokerage|broker charge|hidden charge|service charge|dp charge|\bmtf\b|delayed payment|gst charge|commission|charges are|too much charge|high charge|block charge", re.I),
+        "confusion": "Reviewers treat Groww's brokerage, intraday charge, DP charge, or another trade debit as a high or hidden fee. The pricing page separates the brokerage line from statutory charges and from DP charges, which is the distinction these reviews blur.",
+    },
     {
         "id": "expense_ratio",
         "fee_name": "Expense ratio (base expense ratio and total expense ratio)",
@@ -97,10 +124,13 @@ PULSE_SUMMARY = {
     "expense_ratio": "Comments contrast BER with TER, and regular with direct.",
     "direct_regular": "Customers ask if a regular-to-direct move is a taxed withdrawal.",
     "demat_soa": "Opting out of demat leaves SIP continuity unclear.",
-    "payments_withdrawals": "A SIP would not pay before morning, and withdrawals can be slow.",
+    "payments_withdrawals": "Reviews say withdrawals are slow or the balance is not credited.",
     "exit_load": "Exit load is mentioned too rarely to treat as recurring.",
     "stamp_duty": "Customers ask if a small purchase debit is stamp duty.",
-    "app_stability": "Customers report crashes or freezes.",
+    "app_stability": "Customers report crashes, glitches, or an app that stops working.",
+    "brokerage_charges": "Reviews call brokerage or other trade charges high or hidden.",
+    "customer_support": "Reviews say support does not answer, or answers too late.",
+    "mutual_funds": "Reviews mention mutual funds or SIPs in the app.",
     "other": "Smaller themes were merged to stay within five.",
 }
 
@@ -108,10 +138,13 @@ PULSE_NAME = {
     "expense_ratio": "Expense-ratio mismatch",
     "direct_regular": "Regular-to-direct conversion",
     "demat_soa": "Demat holdings",
-    "payments_withdrawals": "SIP payment and withdrawals",
+    "payments_withdrawals": "Withdrawals",
     "exit_load": "Exit load",
     "stamp_duty": "Stamp duty",
     "app_stability": "App crashes",
+    "brokerage_charges": "Brokerage and charges",
+    "customer_support": "Customer support",
+    "mutual_funds": "Mutual funds and SIPs",
     "other": "Other",
 }
 
@@ -123,6 +156,9 @@ SHORT_ACTION = {
     "exit_load": "Issue: exit load is not recurring here. Action: keep scheme-specific cited answers. Impact: no campaign from one comment.",
     "stamp_duty": "Issue: stamp duty is asked about. Action: cite a rate only from a page checked this run. Impact: no guessed debit.",
     "app_stability": "Issue: crashes are reported. Action: reproduce them from the cited reviews first. Impact: the fix matches a real failure.",
+    "brokerage_charges": "Issue: brokerage is read as a hidden fee. Action: show brokerage, DP, and statutory charges before the order. Impact: the bill matches the pricing page.",
+    "customer_support": "Issue: support replies too late for a live trade. Action: route charge and withdrawal complaints to a timed queue. Impact: fewer unanswered debits.",
+    "mutual_funds": "Issue: fund and stock journeys share one app. Action: keep mutual-fund charges on the fund screen, separate from equity brokerage. Impact: a SIP question does not inherit a stock fee.",
 }
 
 ACTION_CATALOG = {
@@ -151,7 +187,45 @@ ACTION_CATALOG = {
         "action": "Keep exit-load answers scheme-specific and cited. Do not open a new fee-explainer from a single comment.",
         "expected_impact": "Exit load stays a sourced fact answer rather than an assumed support crisis.",
     },
+    "brokerage_charges": {
+        "issue": "Play reviews describe brokerage and other trade charges as high or hidden.",
+        "action": "Show the pricing-page split before an order: brokerage, DP charges on a sell, and statutory charges. Do not describe equity brokerage as a mutual-fund expense ratio.",
+        "expected_impact": "Support can name which line on the pricing page a reviewer is reacting to.",
+    },
+    "customer_support": {
+        "issue": "Reviews say customer support does not answer in time.",
+        "action": "Treat charge and withdrawal complaints as a queue with a response time, using the review ids in this theme.",
+        "expected_impact": "A stuck debit is not left as an unanswered one-star review.",
+    },
+    "mutual_funds": {
+        "issue": "Mutual fund and SIP comments sit in the same app reviews as stock trading.",
+        "action": "Keep fund charges on the mutual-fund screen. The pricing page says direct mutual funds are at zero charges, which is not the equity brokerage line.",
+        "expected_impact": "A fund question is not answered with an equity brokerage figure.",
+    },
+    "app_stability": {
+        "issue": "Reviews report crashes, glitches, and an app that stops working.",
+        "action": "Reproduce the failure from the cited reviews before changing a screen.",
+        "expected_impact": "The fix matches a reported failure.",
+    },
 }
+
+BROKERAGE_BULLETS = [
+    "Groww's pricing page, checked on 2026-11-28, lists trading and demat account opening as ₹0 and account maintenance charges as ₹0.",
+    "Equity brokerage on that page is ₹20 or 0.1% per executed order, whichever is lower, with a minimum of ₹5.",
+    'The page titles the schedule "Zero Hidden Charges" and then lists separate regulatory and statutory charges: STT, stamp duty, exchange transaction charges, the SEBI turnover charge, and the Investor Protection Fund Trust charge. Those lines are not the brokerage line.',
+    "DP charges per sell transaction on that page are a depository charge of ₹3.5 (male) or ₹3.25 (female), plus Groww ₹16.5. Groww's portion is ₹0 when the debit value is under 100.",
+    "GST on that page is 18% and applies to brokerage, DP charges, exchange transaction charges, IPFT, SEBI turnover charges, delayed payment charges, and the other items named in that GST line.",
+    "The same page says direct mutual funds can be invested in at zero charges. Equity delivery and intraday still use the brokerage line above. Delayed payment charges are 0.05% per day, inclusive of GST. Auto square-off of an open intraday position is ₹50 per position. MTF brokerage is 0.1% per order, with interest of 14.95% per annum on the funded amount.",
+]
+
+BROKERAGE_SOURCES = [
+    {"title": "Groww — Pricing", "url": "https://groww.in/pricing", "role": "authoritative_fee_source"},
+    {
+        "title": "Groww Help — How much does Groww charge for stocks?",
+        "url": "https://groww.in/help/stocks,-f&o,-ipo-&-mtf/sx-demat-account/how-much-does-groww-charge-for-stocks-1",
+        "role": "authoritative_fee_source",
+    },
+]
 
 EXPLAINER_BULLETS = [
     "The SEBI (Mutual Funds) Regulations, 2026 define total expense ratio as the ratio of the total of all expenses charged to the investors of a scheme to the total assets under management of that scheme, as specified by the Board.",
@@ -491,7 +565,9 @@ def analyze_reviews(data, options=None):
         def score(review, hint=hint):
             preferred = 1 if hint and hint.get("quote_hint") and hint["quote_hint"].search(review["review_text"]) else 0
             question = 1 if "?" in review["review_text"] else 0
-            return preferred * 4 + question * 2 - len(review["review_text"]) / 1000
+            length = len(review["review_text"])
+            brief = 6 if 40 <= length <= 160 else 2 if length <= 220 else -8
+            return preferred * 4 + question * 2 + brief - length / 1000
 
         ranked = sorted(theme["members"], key=score, reverse=True)
         picked = next((review for review in ranked if all(quote["review_id"] != review["review_id"] for quote in quotes)), None)
@@ -580,7 +656,11 @@ def build_pulse(analysis):
         lines.append(f'{index + 1}. "{quote["quote"]}" ({quote["review_id"]})')
     lines.extend(["", "**C. Key observation**"])
     if analysis["fee_issue"]["identified"]:
-        if re.search(r"expense ratio", analysis["fee_issue"]["fee_name"], re.I):
+        if re.search(r"brokerage", analysis["fee_issue"]["fee_name"], re.I):
+            lines.append(
+                f"The recurring charge is brokerage and other trade charges ({analysis['fee_issue']['review_count']} reviews). Reviewers call these high or hidden. A figure is stated only when the pricing-page check verifies it."
+            )
+        elif re.search(r"expense ratio", analysis["fee_issue"]["fee_name"], re.I):
             lines.append(
                 f"The recurring charge is the expense ratio ({analysis['fee_issue']['review_count']} reviews). BER, TER, and direct versus regular are being read as one number. No scheme rate is stated."
             )
@@ -616,15 +696,39 @@ def assess_sources(extracts):
     }
 
 
+def fee_copy(fee_name, extracts):
+    if re.search(r"brokerage", fee_name or "", re.I):
+        pricing = (extracts or {}).get("pricing") or ""
+        help_text = (extracts or {}).get("help") or ""
+        pricing_ok = all(re.search(pattern, pricing, re.I) for pattern in [r"equity brokerage", r"0\.1%", r"zero hidden charges", r"dp charges", r"18%"])
+        help_ok = bool(re.search(r"0\.1%", help_text) and re.search(r"dp charge", help_text, re.I))
+        verified = pricing_ok and help_ok
+        return {
+            "verified": verified,
+            "bullets": list(BROKERAGE_BULLETS) if verified else [],
+            "sources": [dict(source) for source in BROKERAGE_SOURCES],
+            "gap": "" if verified else "Groww pricing text did not contain the brokerage, DP, and GST phrases, so the explainer is not verified.",
+            "status": "**Publication status:** Verified against Groww's pricing page for the brokerage schedule above. This is not a mutual-fund expense ratio." if verified else "",
+        }
+    source_check = assess_sources(extracts or {})
+    verified = source_check["verified"] and bool(re.search(r"expense ratio", fee_name or "", re.I))
+    return {
+        "verified": verified,
+        "bullets": list(EXPLAINER_BULLETS) if verified else [],
+        "sources": [dict(source) for source in OFFICIAL_SOURCES],
+        "gap": source_check["gap"],
+        "status": "**Publication status:** Verified for the general BER/TER rules above. Scheme-specific rates are intentionally omitted." if verified else "",
+    }
+
+
 def build_explainer(analysis, extracts, checked_on):
-    sources = [dict(source) for source in OFFICIAL_SOURCES]
     if not analysis["fee_issue"]["identified"]:
         return {
             "fee_name": "",
             "identified": False,
             "why_customers_are_confused": analysis["fee_issue"]["customer_confusion"],
             "bullets": [],
-            "sources": sources,
+            "sources": [],
             "last_checked": checked_on,
             "verified": False,
             "publication_status": "withheld_insufficient_review_evidence",
@@ -642,15 +746,16 @@ def build_explainer(analysis, extracts, checked_on):
                 ]
             ),
         }
-    source_check = assess_sources(extracts or {})
-    verified = source_check["verified"] and bool(re.search(r"expense ratio", analysis["fee_issue"]["fee_name"], re.I))
-    bullets = list(EXPLAINER_BULLETS) if verified else []
+    chosen = fee_copy(analysis["fee_issue"]["fee_name"], extracts or {})
+    sources = chosen["sources"]
+    verified = chosen["verified"]
+    bullets = chosen["bullets"]
     if verified:
         explanation = [f"- {bullet}" for bullet in bullets]
-        status = "**Publication status:** Verified for the general BER/TER rules above. Scheme-specific rates are intentionally omitted."
+        status = chosen["status"]
     else:
         explanation = ["- Fee guidance is not verified. The official source check did not confirm the wording, so these bullets are withheld."]
-        status = f"**Publication status:** Not verified. {source_check['gap']}"
+        status = f"**Publication status:** Not verified. {chosen['gap']}"
     markdown = "\n".join(
         [
             f"**Fee/Charge:** {analysis['fee_issue']['fee_name']}",
@@ -677,8 +782,14 @@ def build_explainer(analysis, extracts, checked_on):
         "sources": sources,
         "last_checked": checked_on,
         "verified": verified,
-        "publication_status": "verified_general_rules_scheme_rate_omitted" if verified else "withheld_sources_not_confirmed",
-        "source_check": source_check,
+        "publication_status": (
+            "verified_brokerage_schedule"
+            if verified and re.search(r"brokerage", analysis["fee_issue"]["fee_name"], re.I)
+            else "verified_general_rules_scheme_rate_omitted"
+            if verified
+            else "withheld_sources_not_confirmed"
+        ),
+        "source_check": {"verified": verified, "gap": chosen["gap"]},
         "markdown": markdown,
     }
 
@@ -743,6 +854,11 @@ def build_notes_entry(analysis, pulse, explainer, executed_at):
     }
 
 
+def readable_email(markdown):
+    text = re.sub(r"\*\*", "", markdown or "")
+    return re.sub(r"\s+\([A-Za-z0-9-]{8,}\)", "", text)
+
+
 def build_gmail_draft(analysis, pulse, explainer, date_label):
     if explainer.get("verified"):
         fee_section = [
@@ -769,7 +885,7 @@ def build_gmail_draft(analysis, pulse, explainer, date_label):
         [
             "Section 1: Weekly Product Pulse",
             "",
-            pulse["markdown"],
+            readable_email(pulse["markdown"]),
             "",
             "Section 2: Fee Explanation — Reusable Support Snippet",
             "",
@@ -807,10 +923,14 @@ def load_saved_extracts(root=None):
     base = Path(root) if root else ROOT
     sebi_path = base / "data" / "source_extracts" / "sebi_mf_regulations_2026_excerpt.txt"
     amfi_path = base / "data" / "source_extracts" / "amfi_ter_page_excerpt.txt"
+    pricing_path = base / "data" / "source_extracts" / "groww_pricing_2026-11-28.txt"
+    help_path = base / "data" / "source_extracts" / "groww_stock_charges_help_2026-11-28.txt"
     return {
         "sebi": sebi_path.read_text(encoding="utf-8") if sebi_path.exists() else "",
         "amfi": amfi_path.read_text(encoding="utf-8") if amfi_path.exists() else "",
-        "source": "saved_excerpts_2026-11-23",
+        "pricing": pricing_path.read_text(encoding="utf-8") if pricing_path.exists() else "",
+        "help": help_path.read_text(encoding="utf-8") if help_path.exists() else "",
+        "source": "saved_excerpts_2026-11-28",
     }
 
 
