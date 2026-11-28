@@ -60,14 +60,33 @@ def render_header() -> None:
           .stApp { background: #EEF3F0; }
           header[data-testid="stHeader"] { background: transparent; }
           .block-container { padding-top: 1.4rem; max-width: 1120px; }
-          section[data-testid="stSidebar"] { background: #10241C; }
-          section[data-testid="stSidebar"] p,
-          section[data-testid="stSidebar"] span,
-          section[data-testid="stSidebar"] label,
+          section[data-testid="stSidebar"] { background: #10241C; color: #E7F3ED; }
           section[data-testid="stSidebar"] h1,
           section[data-testid="stSidebar"] h2,
-          section[data-testid="stSidebar"] h3 { color: #E7F3ED; }
-          section[data-testid="stSidebar"] input { color: #10241C; background: #FFFFFF; }
+          section[data-testid="stSidebar"] h3,
+          section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+          section[data-testid="stSidebar"] [data-testid="stRadio"] p,
+          section[data-testid="stSidebar"] [data-testid="stSlider"] p,
+          section[data-testid="stSidebar"] [data-testid="stToggle"] p { color: #E7F3ED; }
+          section[data-testid="stSidebar"] input {
+            color: #10241C !important;
+            -webkit-text-fill-color: #10241C !important;
+            background-color: #FFFFFF !important;
+            caret-color: #10241C !important;
+            font-weight: 700 !important;
+          }
+          .gf-end-label { color: #E7F3ED; font-weight: 600; margin: 0.15rem 0 0.3rem; font-size: 0.9rem; }
+          .gf-end-date {
+            background: #FFFFFF;
+            color: #10241C;
+            -webkit-text-fill-color: #10241C;
+            border-radius: 8px;
+            padding: 0.55rem 0.75rem;
+            font-size: 1.05rem;
+            font-weight: 750;
+            letter-spacing: 0.01em;
+            margin: 0 0 0.35rem;
+          }
           .gf-hero {
             background: linear-gradient(120deg, #0B3D2E 0%, #0B8F6A 72%);
             color: #F4FBF8;
@@ -325,6 +344,16 @@ def ensure_local_token(package: dict) -> None:
     st.session_state.pop("gate_result", None)
 
 
+def parse_window_end(text: str) -> date:
+    raw = (text or "").strip()
+    for pattern in ("%Y-%m-%d", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(raw, pattern).date()
+        except ValueError:
+            continue
+    return date(2026, 11, 28)
+
+
 def secrets_token() -> str:
     import secrets
 
@@ -350,7 +379,16 @@ def main() -> None:
         if st.session_state["source_choice"] == "Fixture":
             st.selectbox("Fixture", list(FIXTURES), key="fixture_choice")
         window_weeks = st.slider("Window length (weeks)", min_value=8, max_value=12, value=12)
-        window_end = st.date_input("Window ends", value=date(2026, 11, 28))
+        if "window_end_text" not in st.session_state:
+            st.session_state["window_end_text"] = "2026-11-28"
+        window_end_text = st.text_input("Window ends", key="window_end_text")
+        window_end = parse_window_end(window_end_text)
+        if window_end.isoformat() != window_end_text.strip().replace("/", "-"):
+            st.caption("Use YYYY-MM-DD. Until then the window stays 2026-11-28.")
+        st.markdown(
+            f'<p class="gf-end-date" style="background:#FFFFFF;color:#10241C;-webkit-text-fill-color:#10241C;">Window ends {window_end.isoformat()}</p>',
+            unsafe_allow_html=True,
+        )
         use_extracts = st.toggle("Use saved official excerpts", value=True)
         build = st.button("Build the weekly package", type="primary", use_container_width=True)
 
