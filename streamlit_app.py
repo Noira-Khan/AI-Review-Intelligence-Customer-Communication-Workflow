@@ -97,7 +97,11 @@ def render_metrics(package: dict) -> None:
     fee_value = str(fee["review_count"]) if fee["identified"] else "None"
     columns[3].metric("Fee evidence", fee_value)
     if validation["ok"] and package["explainer"].get("verified"):
-        st.success("Validation passed. Fee guidance is limited to the general BER and TER rules. No scheme rate is stated.")
+        fee_name = package["explainer"].get("fee_name") or ""
+        if "brokerage" in fee_name.lower():
+            st.success("Validation passed. Fee guidance is the Groww brokerage schedule from the pricing page.")
+        else:
+            st.success("Validation passed. Fee guidance is limited to the general BER and TER rules. No scheme rate is stated.")
     elif validation["ok"]:
         st.warning("Validation passed, and the fee bullets are withheld because the source check did not verify them.")
     else:
@@ -215,22 +219,43 @@ def post_to_n8n(csv_text: str, window_weeks: int, window_end: str) -> None:
     st.session_state["n8n_body"] = body
 
 
+def form_link(body: dict) -> str:
+    approval = body.get("approval") or {}
+    return str(
+        body.get("form_url")
+        or approval.get("form_url")
+        or approval.get("resume_url")
+        or approval.get("resumeUrl")
+        or body.get("resume_url")
+        or ""
+    ).strip()
+
+
 def render_n8n() -> None:
     status = st.session_state.get("n8n_status")
     body = st.session_state.get("n8n_body")
     if status is None:
-        st.caption("Send the current CSV to the workflow when you want n8n to hold the approval form.")
+        st.caption("Each click starts one n8n run and returns a new approval link. Approving that link creates the Google Doc note and the Gmail draft. The draft is not sent.")
         return
-    if status >= 400:
-        st.error(f"n8n returned HTTP {status}.")
-    else:
-        st.success(f"n8n returned HTTP {status}. Open the waiting execution to approve or reject. This page will not write the Doc or the draft.")
     if not isinstance(body, dict):
+        st.error(f"n8n returned HTTP {status}.")
         st.json(body)
         return
+    link = form_link(body)
+    if status >= 400:
+        st.error(f"n8n returned HTTP {status}.")
+    elif link:
+        st.success("n8n is waiting. Open the approval form, choose APPROVE, and the Gmail draft is created.")
+        st.link_button("Open the approval form", link, type="primary")
+        st.caption(link)
+    else:
+        st.warning(f"n8n returned HTTP {status}, but the response had no form link.")
+    fee = ((body.get("notes") or {}).get("identified_fee_issue")) or ((body.get("analysis") or {}).get("fee_issue") or {}).get("fee_name")
+    validation = body.get("validation") or {}
+    if fee or validation:
+        st.write({"fee": fee, "validation_ok": validation.get("ok")})
     approval = body.get("approval") or {}
     if approval:
-        st.markdown("**Approval handoff**")
         st.write(
             {
                 "execution_id": approval.get("execution_id"),
@@ -238,11 +263,6 @@ def render_n8n() -> None:
                 "expires_at": approval.get("expires_at"),
             }
         )
-        resume = approval.get("resume_url") or approval.get("resumeUrl") or body.get("resume_url")
-        if resume:
-            st.markdown(f"[Open the approval form]({resume})")
-        else:
-            st.caption("If the response has no form URL, open Executions in n8n, select this execution id, and use the form on Human approval form.")
     pulse = body.get("weekly_product_pulse_markdown")
     if pulse:
         st.markdown(pulse)
@@ -287,6 +307,11 @@ def main() -> None:
     st.set_page_config(page_title="Groww Fund Facts — Weekly product pulse", page_icon="📈", layout="wide")
     render_header()
 
+    if "webhook_url" not in st.session_state:
+        st.session_state["webhook_url"] = "https://nextleap1.app.n8n.cloud/webhook/hdfc-mf-weekly"
+    if "google_doc_id" not in st.session_state:
+        st.session_state["google_doc_id"] = "1OY0nPHh3dYpw1pzXQWbxMRH32Hfvr_1zSNXXOb6mGJ8"
+
     with st.sidebar:
         st.header("Reviews")
         st.radio("Source", ["Sample reviews", "Upload a CSV", "Fixture"], key="source_choice")
@@ -300,10 +325,10 @@ def main() -> None:
         build = st.button("Build the weekly package", type="primary", use_container_width=True)
         st.divider()
         st.header("n8n handoff")
-        st.text_input("Webhook URL", key="webhook_url", placeholder="https://…/webhook/hdfc-mf-feedback")
+        st.text_input("Webhook URL", key="webhook_url")
         st.text_input("LLM model id", key="llm_model", placeholder="Optional")
-        st.text_input("Google Doc id", key="google_doc_id", placeholder="Optional")
-        st.caption("The model key and Google credentials stay in n8n. Leave the webhook blank to stay on the local package.")
+        st.text_input("Google Doc id", key="google_doc_id")
+        st.caption("The model key and Google credentials stay in n8n. Clear the webhook to stay on the local package.")
 
     if build:
         csv_text, label = chosen_csv()
@@ -335,7 +360,7 @@ def main() -> None:
     st.caption(
         f"{package.get('source_label', 'CSV')} · {period['start_date']} to {period['end_date']} · "
         f"{analysis['total_reviews_received']} rows received · "
-        f"{'saved excerpts' if package.get('extract_source') == 'saved_excerpts_2026-11-23' else 'source excerpts not loaded'}"
+        f"{'saved excerpts' if str(package.get('extract_source', '')).startswith('saved_excerpts') else 'source excerpts not loaded'}"
     )
     render_metrics(package)
 
@@ -378,7 +403,8 @@ def main() -> None:
     with approval_tab:
         render_approval(package)
     with n8n_tab:
-        if st.button("POST this CSV to n8n"):
+        st.markdown("This button replaces the PowerShell command. It posts the reviews and then shows the approval link.")
+        if st.button("Send reviews and get the approval link", type="primary"):
             post_to_n8n(st.session_state.get("csv_text", ""), package["window_weeks"], period["end_date"])
         render_n8n()
 
