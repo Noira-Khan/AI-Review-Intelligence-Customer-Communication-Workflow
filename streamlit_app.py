@@ -68,6 +68,13 @@ def render_header() -> None:
           section[data-testid="stSidebar"] h2,
           section[data-testid="stSidebar"] h3 { color: #E7F3ED; }
           section[data-testid="stSidebar"] input { color: #10241C; background: #FFFFFF; }
+          section[data-testid="stSidebar"] [data-testid="stDateInputField"],
+          section[data-testid="stSidebar"] [data-baseweb="input"] input {
+            color: #10241C !important;
+            -webkit-text-fill-color: #10241C !important;
+            background-color: #FFFFFF !important;
+            caret-color: #10241C !important;
+          }
           .gf-hero {
             background: linear-gradient(120deg, #0B3D2E 0%, #0B8F6A 72%);
             color: #F4FBF8;
