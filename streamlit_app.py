@@ -57,19 +57,48 @@ def render_header() -> None:
     st.markdown(
         """
         <style>
-          .block-container { padding-top: 1.2rem; max-width: 1080px; }
-          section[data-testid="stSidebar"] { width: 300px; }
-          .gf-kicker { color: #0B8F6A; font-weight: 700; letter-spacing: 0.06em; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.2rem; }
-          .gf-title { font-size: 2rem; font-weight: 750; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
-          .gf-sub { color: #4B5563; margin: 0.45rem 0 0.2rem; max-width: 720px; line-height: 1.45; }
-          div[data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E6EBE8; border-radius: 14px; padding: 0.85rem 1rem; }
+          .stApp { background: #EEF3F0; }
+          header[data-testid="stHeader"] { background: transparent; }
+          .block-container { padding-top: 1.4rem; max-width: 1120px; }
+          section[data-testid="stSidebar"] { background: #10241C; }
+          section[data-testid="stSidebar"] p,
+          section[data-testid="stSidebar"] span,
+          section[data-testid="stSidebar"] label,
+          section[data-testid="stSidebar"] h1,
+          section[data-testid="stSidebar"] h2,
+          section[data-testid="stSidebar"] h3 { color: #E7F3ED; }
+          section[data-testid="stSidebar"] input { color: #10241C; background: #FFFFFF; }
+          .gf-hero {
+            background: linear-gradient(120deg, #0B3D2E 0%, #0B8F6A 72%);
+            color: #F4FBF8;
+            border-radius: 18px;
+            padding: 1.35rem 1.5rem 1.2rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 10px 28px rgba(11, 61, 46, 0.16);
+          }
+          .gf-kicker { color: #B7E4D2; font-weight: 700; letter-spacing: 0.08em; font-size: 0.72rem; text-transform: uppercase; margin: 0 0 0.35rem; }
+          .gf-title { color: #FFFFFF; font-size: 2.05rem; font-weight: 750; line-height: 1.05; margin: 0; letter-spacing: -0.03em; }
+          .gf-sub { color: #E4F6EE; margin: 0.55rem 0 0; max-width: 760px; line-height: 1.45; font-size: 0.98rem; }
+          div[data-testid="stMetric"] {
+            background: #FFFFFF;
+            border: 1px solid #D7E4DD;
+            border-top: 4px solid #0B8F6A;
+            border-radius: 14px;
+            padding: 0.7rem 0.95rem 0.85rem;
+            box-shadow: 0 1px 2px rgba(16, 36, 28, 0.04);
+          }
           div[data-testid="stMetric"] label { color: #5C6B66; }
-          .stTabs [data-baseweb="tab-list"] { gap: 0.25rem; border-bottom: 1px solid #E6EBE8; }
-          .stTextInput input { font-variant-ligatures: none; }
+          div[data-testid="stMetric"] [data-testid="stMetricValue"] { color: #10241C; font-size: 1.85rem; }
+          .stTabs [data-baseweb="tab-list"] { gap: 0.35rem; background: #FFFFFF; border-radius: 12px; padding: 0.3rem; border: 1px solid #D7E4DD; }
+          .stTabs [data-baseweb="tab"] { border-radius: 9px; }
+          .stTextInput input, .stDateInput input { font-variant-ligatures: none; }
+          div[data-testid="stVerticalBlockBorderWrapper"] { background: #FFFFFF; border-radius: 16px; }
         </style>
-        <div class="gf-kicker">Groww app reviews</div>
-        <div class="gf-title">Weekly product pulse</div>
-        <p class="gf-sub">Recent Play Store reviews become a short internal note and one fee explanation. Approving the n8n form writes the Google Doc and creates a Gmail draft. This page never sends the email.</p>
+        <div class="gf-hero">
+          <p class="gf-kicker">Groww app reviews</p>
+          <p class="gf-title">Weekly product pulse</p>
+          <p class="gf-sub">Play Store reviews become one internal note and one fee explanation. Approving the n8n form writes the Google Doc and creates a Gmail draft. This page never sends the email.</p>
+        </div>
         """,
         unsafe_allow_html=True,
     )
@@ -411,17 +440,18 @@ def main() -> None:
     with approval_tab:
         render_approval(package)
     with n8n_tab:
-        st.markdown("**Send this package to n8n**")
-        st.caption("One click posts the reviews. The approval link appears here. Approving it in n8n writes the Doc and creates the Gmail draft.")
-        st.text_input("Webhook URL", key="webhook_url")
-        left, right = st.columns(2)
-        with left:
-            st.text_input("Google Doc id", key="google_doc_id")
-        with right:
-            st.text_input("LLM model id", key="llm_model", placeholder="Leave blank")
-        if st.button("Send reviews and get the approval link", type="primary"):
-            post_to_n8n(st.session_state.get("csv_text", ""), package["window_weeks"], period["end_date"])
-        render_n8n()
+        with st.container(border=True):
+            st.markdown("**Send this package to n8n**")
+            st.caption("One click posts the reviews. The approval link appears in this panel. Approving it in n8n writes the Doc and creates the Gmail draft.")
+            st.text_input("Webhook URL", key="webhook_url")
+            left, right = st.columns(2)
+            with left:
+                st.text_input("Google Doc id", key="google_doc_id")
+            with right:
+                st.text_input("LLM model id", key="llm_model", placeholder="Leave blank")
+            if st.button("Send reviews and get the approval link", type="primary"):
+                post_to_n8n(st.session_state.get("csv_text", ""), package["window_weeks"], period["end_date"])
+            render_n8n()
 
 
 if __name__ == "__main__":
