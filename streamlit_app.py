@@ -57,16 +57,19 @@ def render_header() -> None:
     st.markdown(
         """
         <style>
-          .block-container { padding-top: 1.4rem; max-width: 1120px; }
-          .gf-kicker { color: #0B8F6A; font-weight: 700; letter-spacing: 0.04em; font-size: 0.78rem; text-transform: uppercase; margin-bottom: 0.15rem; }
-          .gf-title { font-size: 1.85rem; font-weight: 750; line-height: 1.15; margin: 0; }
-          .gf-sub { color: #4B5563; margin-top: 0.35rem; }
-          div[data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E6EBE8; border-radius: 12px; padding: 0.7rem 0.9rem; }
-          .stTabs [data-baseweb="tab-list"] { gap: 0.4rem; }
+          .block-container { padding-top: 1.2rem; max-width: 1080px; }
+          section[data-testid="stSidebar"] { width: 300px; }
+          .gf-kicker { color: #0B8F6A; font-weight: 700; letter-spacing: 0.06em; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.2rem; }
+          .gf-title { font-size: 2rem; font-weight: 750; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+          .gf-sub { color: #4B5563; margin: 0.45rem 0 0.2rem; max-width: 720px; line-height: 1.45; }
+          div[data-testid="stMetric"] { background: #FFFFFF; border: 1px solid #E6EBE8; border-radius: 14px; padding: 0.85rem 1rem; }
+          div[data-testid="stMetric"] label { color: #5C6B66; }
+          .stTabs [data-baseweb="tab-list"] { gap: 0.25rem; border-bottom: 1px solid #E6EBE8; }
+          .stTextInput input { font-variant-ligatures: none; }
         </style>
-        <div class="gf-kicker">Groww Fund Facts</div>
+        <div class="gf-kicker">Groww app reviews</div>
         <div class="gf-title">Weekly product pulse</div>
-        <p class="gf-sub">Public mutual-fund reviews become a theme note and one fee explanation. A person still has to approve before any Google Doc or Gmail draft is created. This app never sends the email.</p>
+        <p class="gf-sub">Recent Play Store reviews become a short internal note and one fee explanation. Approving the n8n form writes the Google Doc and creates a Gmail draft. This page never sends the email.</p>
         """,
         unsafe_allow_html=True,
     )
@@ -235,7 +238,6 @@ def render_n8n() -> None:
     status = st.session_state.get("n8n_status")
     body = st.session_state.get("n8n_body")
     if status is None:
-        st.caption("Each click starts one n8n run and returns a new approval link. Approving that link creates the Google Doc note and the Gmail draft. The draft is not sent.")
         return
     if not isinstance(body, dict):
         st.error(f"n8n returned HTTP {status}.")
@@ -263,10 +265,7 @@ def render_n8n() -> None:
                 "expires_at": approval.get("expires_at"),
             }
         )
-    pulse = body.get("weekly_product_pulse_markdown")
-    if pulse:
-        st.markdown(pulse)
-    with st.expander("Webhook response"):
+    with st.expander("What n8n returned"):
         st.json(body)
 
 
@@ -310,7 +309,9 @@ def main() -> None:
     if "webhook_url" not in st.session_state:
         st.session_state["webhook_url"] = "https://nextleap1.app.n8n.cloud/webhook/hdfc-mf-weekly"
     if "google_doc_id" not in st.session_state:
-        st.session_state["google_doc_id"] = "1OY0nPHh3dYpw1pzXQWbxMRH32Hfvr_1zSNXXOb6mGJ8"
+        st.session_state["google_doc_id"] = "13Yg4Uj6Ks5uXrB9p1auDM33BKvuHVS2bq3y_wyBrm1A"
+    if "source_choice" not in st.session_state:
+        st.session_state["source_choice"] = "Sample reviews"
 
     with st.sidebar:
         st.header("Reviews")
@@ -321,14 +322,21 @@ def main() -> None:
             st.selectbox("Fixture", list(FIXTURES), key="fixture_choice")
         window_weeks = st.slider("Window length (weeks)", min_value=8, max_value=12, value=12)
         window_end = st.date_input("Window ends", value=date(2026, 11, 28))
-        use_extracts = st.toggle("Check saved SEBI and AMFI excerpts", value=True)
+        use_extracts = st.toggle("Use saved official excerpts", value=True)
         build = st.button("Build the weekly package", type="primary", use_container_width=True)
-        st.divider()
-        st.header("n8n handoff")
-        st.text_input("Webhook URL", key="webhook_url")
-        st.text_input("LLM model id", key="llm_model", placeholder="Optional")
-        st.text_input("Google Doc id", key="google_doc_id")
-        st.caption("The model key and Google credentials stay in n8n. Clear the webhook to stay on the local package.")
+
+    if st.session_state.get("package") is None and st.session_state.get("source_choice") == "Sample reviews" and not build:
+        csv_text, label = chosen_csv()
+        package = build_package(
+            csv_text,
+            window_weeks=window_weeks,
+            window_end=window_end.isoformat(),
+            use_saved_extracts=use_extracts,
+        )
+        package["source_label"] = label
+        package["window_weeks"] = window_weeks
+        st.session_state["package"] = package
+        st.session_state["csv_text"] = csv_text
 
     if build:
         csv_text, label = chosen_csv()
@@ -351,7 +359,7 @@ def main() -> None:
 
     package = st.session_state.get("package")
     if not package:
-        st.info("The sample file is the 12-week public review set ending 23 November 2026. Build the package to see the pulse.")
+        st.info("Choose a review file, then build the package. The sample is the Play Store set ending 28 November 2026.")
         return
 
     ensure_local_token(package)
@@ -396,14 +404,21 @@ def main() -> None:
     with draft_tab:
         draft = package["draft"]
         st.markdown(f"**Subject:** {draft['subject']}")
-        st.markdown("**To:** left blank. This is a draft preview, not a send.")
-        st.text(draft["body"])
+        st.caption("No recipient. This is the draft text. Nothing is sent from this page.")
+        st.text_area("Draft body", draft["body"], height=420, disabled=True, label_visibility="collapsed")
         notes = json.dumps(package["notes"], indent=2)
         st.download_button("Download notes entry", data=notes, file_name="notes_entry.json", mime="application/json")
     with approval_tab:
         render_approval(package)
     with n8n_tab:
-        st.markdown("This button replaces the PowerShell command. It posts the reviews and then shows the approval link.")
+        st.markdown("**Send this package to n8n**")
+        st.caption("One click posts the reviews. The approval link appears here. Approving it in n8n writes the Doc and creates the Gmail draft.")
+        st.text_input("Webhook URL", key="webhook_url")
+        left, right = st.columns(2)
+        with left:
+            st.text_input("Google Doc id", key="google_doc_id")
+        with right:
+            st.text_input("LLM model id", key="llm_model", placeholder="Leave blank")
         if st.button("Send reviews and get the approval link", type="primary"):
             post_to_n8n(st.session_state.get("csv_text", ""), package["window_weeks"], period["end_date"])
         render_n8n()
