@@ -8,7 +8,7 @@ Optional: set N8N_WEBHOOK_URL in secrets to hand the same CSV to the n8n workflo
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -18,9 +18,17 @@ from app.analysis import (
     ROOT,
     build_package,
     evaluate_approval,
+    shift_months,
+    parse_iso_date,
 )
 
 SAMPLE_PATH = ROOT / "data" / "sample_reviews.csv"
+WINDOW_END = "2026-11-28"
+WINDOW_MONTHS = 1
+WINDOW_START = shift_months(parse_iso_date(WINDOW_END), WINDOW_MONTHS).strftime("%Y-%m-%d")
+CSV_PATTERN = """review_id,review_date,review_text,rating,product_or_scheme,review_source
+RV-001,2026-11-12,Brokerage on this equity order was higher than the pricing page.,2,Groww app,Google Play
+RV-002,2026-11-18,The app showed a different expense ratio than the fund house page.,3,HDFC Flexi Cap direct,Google Play"""
 FIXTURES = {
     "Invalid rows (dates, duplicates, short text)": ROOT / "data" / "fixtures" / "invalid_rows.csv",
     "No recurring fee": ROOT / "data" / "fixtures" / "no_fee_reviews.csv",
@@ -67,7 +75,9 @@ def render_header() -> None:
           section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
           section[data-testid="stSidebar"] [data-testid="stRadio"] p,
           section[data-testid="stSidebar"] [data-testid="stSlider"] p,
-          section[data-testid="stSidebar"] [data-testid="stToggle"] p { color: #E7F3ED; }
+          section[data-testid="stSidebar"] [data-testid="stToggle"] p,
+          section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+          section[data-testid="stSidebar"] .stMarkdown p { color: #E7F3ED; }
           section[data-testid="stSidebar"] input {
             color: #10241C !important;
             -webkit-text-fill-color: #10241C !important;
@@ -147,6 +157,7 @@ def render_metrics(package: dict) -> None:
     columns[2].metric("Themes", len(analysis["themes"]))
     fee_value = str(fee["review_count"]) if fee["identified"] else "None"
     columns[3].metric("Fee evidence", fee_value)
+    render_exclusion_note(analysis)
     if validation["ok"] and package["explainer"].get("verified"):
         fee_name = package["explainer"].get("fee_name") or ""
         if "brokerage" in fee_name.lower():
@@ -157,6 +168,36 @@ def render_metrics(package: dict) -> None:
         st.warning("Validation passed, and the fee bullets are withheld because the source check did not verify them.")
     else:
         st.error("Validation failed: " + ", ".join(validation["errors"]))
+
+
+def render_exclusion_note(analysis: dict) -> None:
+    excluded = analysis.get("excluded_reviews") or []
+    if not excluded:
+        return
+    from collections import Counter
+
+    counts = Counter(item.get("reason") for item in excluded)
+    bits = []
+    for reason, count in counts.most_common():
+        label = EXCLUSION_LABELS.get(reason, str(reason))
+        bits.append(f"{count:,} {label[0].lower()}{label[1:]}")
+    st.caption(
+        "Excluded rows outnumber analyzed rows because most lines are too short to support a theme or a fee claim. "
+        + "Breakdown: "
+        + "; ".join(bits)
+        + "."
+    )
+
+
+def render_csv_guide() -> None:
+    st.markdown("**CSV pattern**")
+    st.markdown(
+        f"Header row required. One review per line. `review_date` is `YYYY-MM-DD` and must fall from **{WINDOW_START}** through **{WINDOW_END}**. "
+        "`review_text` must be at least 15 characters. `rating`, when present, is a whole number from 1 to 5. "
+        "A repeated `review_id`, or the same text on the same date, is dropped."
+    )
+    st.code(CSV_PATTERN, language="text")
+    st.caption("Aliases also work: id, date, text or review, stars, scheme, source. Optional columns: source_url, public_handle, dataset_note.")
 
 
 def render_themes(analysis: dict) -> None:
@@ -238,7 +279,7 @@ def render_approval(package: dict) -> None:
         st.warning(message)
 
 
-def post_to_n8n(csv_text: str, window_weeks: int, window_end: str) -> None:
+def post_to_n8n(csv_text: str, window_end: str) -> None:
     import requests
 
     url = webhook_url()
@@ -247,7 +288,8 @@ def post_to_n8n(csv_text: str, window_weeks: int, window_end: str) -> None:
         return
     payload = {
         "csv": csv_text,
-        "window_weeks": window_weeks,
+        "window_months": WINDOW_MONTHS,
+        "window_weeks": 4,
         "window_end": window_end,
         "llm_base_url": "https://api.groq.com/openai/v1",
     }
@@ -344,16 +386,6 @@ def ensure_local_token(package: dict) -> None:
     st.session_state.pop("gate_result", None)
 
 
-def parse_window_end(text: str) -> date:
-    raw = (text or "").strip()
-    for pattern in ("%Y-%m-%d", "%Y/%m/%d"):
-        try:
-            return datetime.strptime(raw, pattern).date()
-        except ValueError:
-            continue
-    return date(2026, 11, 28)
-
-
 def secrets_token() -> str:
     import secrets
 
@@ -378,32 +410,32 @@ def main() -> None:
         st.radio("Source", ["Sample reviews", "Upload a CSV", "Fixture"], key="source_choice")
         if st.session_state["source_choice"] == "Upload a CSV":
             st.file_uploader("CSV file", type=["csv"], key="uploaded_csv")
+            render_csv_guide()
         if st.session_state["source_choice"] == "Fixture":
             st.selectbox("Fixture", list(FIXTURES), key="fixture_choice")
-        window_weeks = st.slider("Window length (weeks)", min_value=8, max_value=12, value=12)
-        if "window_end_text" not in st.session_state:
-            st.session_state["window_end_text"] = "2026-11-28"
-        window_end_text = st.text_input("Window ends", key="window_end_text")
-        window_end = parse_window_end(window_end_text)
-        if window_end.isoformat() != window_end_text.strip().replace("/", "-"):
-            st.caption("Use YYYY-MM-DD. Until then the window stays 2026-11-28.")
+        st.markdown("**Analysis window**")
+        st.markdown("Fixed at 1 month. This is not adjustable.")
         st.markdown(
-            f'<p class="gf-end-date" style="background:#FFFFFF;color:#10241C;-webkit-text-fill-color:#10241C;">Window ends {window_end.isoformat()}</p>',
+            f'<p class="gf-end-date" style="background:#FFFFFF;color:#10241C;-webkit-text-fill-color:#10241C;">{WINDOW_START} to {WINDOW_END}</p>',
             unsafe_allow_html=True,
         )
         use_extracts = st.toggle("Use saved official excerpts", value=True)
         build = st.button("Build the weekly package", type="primary", use_container_width=True)
 
+    cached = st.session_state.get("package") or {}
+    cached_period = (cached.get("analysis") or {}).get("analysis_period") or {}
+    if cached and (cached_period.get("start_date") != WINDOW_START or cached_period.get("end_date") != WINDOW_END):
+        st.session_state["package"] = None
+
     if st.session_state.get("package") is None and st.session_state.get("source_choice") == "Sample reviews" and not build:
         csv_text, label = chosen_csv()
         package = build_package(
             csv_text,
-            window_weeks=window_weeks,
-            window_end=window_end.isoformat(),
+            window_months=WINDOW_MONTHS,
+            window_end=WINDOW_END,
             use_saved_extracts=use_extracts,
         )
         package["source_label"] = label
-        package["window_weeks"] = window_weeks
         st.session_state["package"] = package
         st.session_state["csv_text"] = csv_text
 
@@ -412,15 +444,13 @@ def main() -> None:
         if not csv_text.strip():
             st.warning("Choose a CSV before building the package.")
         else:
-            window_end_text = window_end.isoformat()
             package = build_package(
                 csv_text,
-                window_weeks=window_weeks,
-                window_end=window_end_text,
+                window_months=WINDOW_MONTHS,
+                window_end=WINDOW_END,
                 use_saved_extracts=use_extracts,
             )
             package["source_label"] = label
-            package["window_weeks"] = window_weeks
             st.session_state["package"] = package
             st.session_state["csv_text"] = csv_text
             st.session_state.pop("n8n_status", None)
@@ -490,7 +520,7 @@ def main() -> None:
             with right:
                 st.text_input("LLM model id", key="llm_model", placeholder="Leave blank")
             if st.button("Send reviews and get the approval link", type="primary"):
-                post_to_n8n(st.session_state.get("csv_text", ""), package["window_weeks"], period["end_date"])
+                post_to_n8n(st.session_state.get("csv_text", ""), period["end_date"])
             render_n8n()
 
 
