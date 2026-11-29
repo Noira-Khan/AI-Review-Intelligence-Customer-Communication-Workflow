@@ -137,6 +137,7 @@ if (!csv && !reviews) {
 }
 const analysis = api.analyzeReviews(reviews || csv, {
   window_weeks: Number(body.window_weeks || 12),
+  window_months: Number(body.window_months || 0),
   window_end: body.window_end || "2026-11-23",
   min_fee_reviews: Number(body.min_fee_reviews || 3),
   min_theme_reviews: 2,
@@ -742,6 +743,7 @@ if (!csv && !reviews) {
 }
 const analysis = api.analyzeReviews(reviews || csv, {
   window_weeks: Number(body.window_weeks || 12),
+  window_months: Number(body.window_months || 0),
   window_end: body.window_end || "2026-11-28",
   min_fee_reviews: Number(body.min_fee_reviews || 3),
   min_theme_reviews: 2,

@@ -224,10 +224,22 @@ function wordCount(text) {
     .filter(Boolean).length;
 }
 
+function shiftMonths(moment, months) {
+  const copy = new Date(moment.getTime());
+  const day = copy.getUTCDate();
+  copy.setUTCDate(1);
+  copy.setUTCMonth(copy.getUTCMonth() - Number(months));
+  const last = new Date(Date.UTC(copy.getUTCFullYear(), copy.getUTCMonth() + 1, 0)).getUTCDate();
+  copy.setUTCDate(Math.min(day, last));
+  return copy;
+}
+
 function normalizeReviews(input, options) {
-  const windowWeeks = Number(options.window_weeks || 12);
   const windowEnd = parseIsoDate(options.window_end || "2026-11-23");
-  const windowStart = addDays(windowEnd, -windowWeeks * 7);
+  const windowMonths = Number(options.window_months || 0);
+  const windowStart = windowMonths
+    ? shiftMonths(windowEnd, windowMonths)
+    : addDays(windowEnd, -Number(options.window_weeks || 12) * 7);
   let records = [];
   if (Array.isArray(input)) {
     records = input.map((row) => ({

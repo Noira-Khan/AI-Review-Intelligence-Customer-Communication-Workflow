@@ -7,6 +7,7 @@ ids, and the fee name still come only from the uploaded rows.
 
 from __future__ import annotations
 
+import calendar
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -352,14 +353,32 @@ def add_days(date, days):
     return date + timedelta(days=days)
 
 
+def shift_months(moment, months):
+    year = moment.year
+    month_index = moment.month - 1 - int(months)
+    year += month_index // 12
+    month = month_index % 12 + 1
+    day = min(moment.day, calendar.monthrange(year, month)[1])
+    return moment.replace(year=year, month=month, day=day)
+
+
+def window_bounds(options):
+    window_end = parse_iso_date(options.get("window_end") or "2026-11-23")
+    months = options.get("window_months")
+    if months:
+        window_start = shift_months(window_end, months)
+    else:
+        window_weeks = int(options.get("window_weeks") or 12)
+        window_start = add_days(window_end, -window_weeks * 7)
+    return window_start, window_end
+
+
 def word_count(text):
     return len([part for part in str(text or "").strip().split() if part])
 
 
 def normalize_reviews(data, options):
-    window_weeks = int(options.get("window_weeks") or 12)
-    window_end = parse_iso_date(options.get("window_end") or "2026-11-23")
-    window_start = add_days(window_end, -window_weeks * 7)
+    window_start, window_end = window_bounds(options)
     if isinstance(data, list):
         records = [
             {
@@ -940,8 +959,13 @@ def public_analysis(analysis):
     return visible
 
 
-def build_package(csv_text, window_weeks=12, window_end="2026-11-23", use_saved_extracts=True, executed_at=None):
-    analysis = analyze_reviews(csv_text, {"window_weeks": window_weeks, "window_end": window_end, "min_fee_reviews": 3, "min_theme_reviews": 2})
+def build_package(csv_text, window_weeks=12, window_end="2026-11-23", use_saved_extracts=True, executed_at=None, window_months=None):
+    options = {"window_end": window_end, "min_fee_reviews": 3, "min_theme_reviews": 2}
+    if window_months:
+        options["window_months"] = window_months
+    else:
+        options["window_weeks"] = window_weeks
+    analysis = analyze_reviews(csv_text, options)
     pulse = build_pulse(analysis)
     extracts = load_saved_extracts() if use_saved_extracts else {"sebi": "", "amfi": "", "source": "not_loaded"}
     explainer = build_explainer(analysis, extracts, window_end)
